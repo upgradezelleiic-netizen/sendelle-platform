@@ -1,4 +1,4 @@
--- Sendelle schema (Supabase / Postgres). Money is integer minor units.
+-- Sendelle schema (Neon / Postgres). Money is integer minor units.
 create extension if not exists pgcrypto;
 
 create type user_role as enum ('customer','vendor','admin');
@@ -7,7 +7,7 @@ create type order_status as enum ('pending_payment','paid','processing','dispatc
 create type supplier_order_status as enum ('queued','submitted','accepted','rejected','preparing','dispatched','delivered','failed');
 
 create table profiles (
-  id uuid primary key references auth.users on delete cascade,
+  id uuid primary key default gen_random_uuid(),
   role user_role not null default 'customer',
   full_name text, phone text, country_code char(2),
   supplier_id uuid, created_at timestamptz not null default now()
@@ -203,32 +203,3 @@ begin
   return true;
 end $$;
 
--- Row level security
-alter table profiles enable row level security;
-alter table orders enable row level security;
-alter table order_items enable row level security;
-alter table order_events enable row level security;
-alter table supplier_orders enable row level security;
-alter table saved_dates enable row level security;
-alter table saved_recipients enable row level security;
-alter table wishlist enable row level security;
-alter table pricing_settings enable row level security;
-alter table fx_rates enable row level security;
-
-create or replace function is_admin() returns boolean language sql stable as
-$$ select exists (select 1 from profiles where id = auth.uid() and role = 'admin') $$;
-create or replace function my_supplier() returns uuid language sql stable as
-$$ select supplier_id from profiles where id = auth.uid() $$;
-
-create policy own_profile on profiles for select using (id = auth.uid() or is_admin());
-create policy own_orders on orders for select using (customer_id = auth.uid() or is_admin());
-create policy own_items on order_items for select using (exists (select 1 from orders o where o.id = order_id and (o.customer_id = auth.uid() or is_admin())));
-create policy own_events on order_events for select using (exists (select 1 from orders o where o.id = order_id and (o.customer_id = auth.uid() or is_admin())));
-create policy vendor_orders on supplier_orders for select using (supplier_id = my_supplier() or is_admin());
-create policy vendor_update on supplier_orders for update using (supplier_id = my_supplier()) with check (supplier_id = my_supplier());
-create policy own_dates on saved_dates for all using (user_id = auth.uid());
-create policy own_recips on saved_recipients for all using (user_id = auth.uid());
-create policy own_wish on wishlist for all using (user_id = auth.uid());
-create policy admin_pricing on pricing_settings for all using (is_admin());
-create policy admin_fx on fx_rates for all using (is_admin());
--- Orders, payments and quotes are written only by the server with the service role.

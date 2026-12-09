@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { randomInt } from 'node:crypto';
-import { db, loadRates, loadSettings, resolveLines } from '@/lib/server';
+import { query, loadRates, loadSettings, resolveLines } from '@/lib/server';
 import { initializeTransaction } from '@/lib/paystack';
 import { quoteOrder } from '@/lib/pricing';
 
@@ -11,8 +11,7 @@ import { quoteOrder } from '@/lib/pricing';
  */
 export async function POST(req: Request) {
   const b = await req.json();
-  const s = db();
-  const { data: q } = await s.from('quotes').select('*').eq('id', b.quoteId).single();
+  const [q] = await query('select * from quotes where id = $1', [b.quoteId]);
   if (!q) return NextResponse.json({ error: 'quote_not_found' }, { status: 404 });
   if (new Date(q.expires_at) < new Date()) return NextResponse.json({ error: 'quote_expired', message: 'Prices changed or expired. Please review your cart again.' }, { status: 409 });
   if (!b.email || !b.recipient?.name || !b.recipient?.address) return NextResponse.json({ error: 'missing_details' }, { status: 400 });
@@ -28,17 +27,19 @@ export async function POST(req: Request) {
   }
 
   const number = `SND-${randomInt(100000, 999999)}`;
-  const { data: order, error } = await s.from('orders').insert({
-    number, email: b.email, total_kobo: q.total_kobo, quote: q.result, recipient: b.recipient,
-    country_code: q.country_code, city: q.city, method: q.method, deliver_on: b.deliverOn ?? null,
-    personalization: b.personalization ?? null, display_currency: b.displayCurrency ?? 'NGN', paystack_reference: number,
-  }).select('id').single();
-  if (error) return NextResponse.json({ error: 'order_failed' }, { status: 500 });
+  let order: { id: string };
+  try {
+    [order] = await query(
+      `insert into orders (number, email, total_kobo, quote, recipient, country_code, city, method, deliver_on, personalization, display_currency, paystack_reference)
+       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$1) returning id`,
+      [number, b.email, q.total_kobo, JSON.stringify(q.result), JSON.stringify(b.recipient), q.country_code, q.city, q.method, b.deliverOn ?? null,
+        b.personalization ? JSON.stringify(b.personalization) : null, b.displayCurrency ?? 'NGN']);
+  } catch { return NextResponse.json({ error: 'order_failed' }, { status: 500 }); }
 
-  await s.from('order_items').insert(q.result.lines.map((l: any) => ({
-    order_id: order.id, offer_id: l.offerId, name: l.name, qty: l.qty, unit_sell_kobo: l.unitSellKobo,
-    unit_cost_minor: l.costMinor, cost_currency: l.costCurrency,
-  })));
+  for (const l of q.result.lines as any[]) {
+    await query('insert into order_items (order_id, offer_id, name, qty, unit_sell_kobo, unit_cost_minor, cost_currency) values ($1,$2,$3,$4,$5,$6,$7)',
+      [order.id, l.offerId, l.name, l.qty, l.unitSellKobo, l.costMinor, l.costCurrency]);
+  }
 
   const tx = await initializeTransaction({
     email: b.email, amountKobo: Number(q.total_kobo), reference: number,

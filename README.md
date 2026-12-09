@@ -5,14 +5,14 @@ It is code you deploy with your own accounts. It is not running anywhere yet.
 
 ## What is built and tested
 - `src/lib/pricing.ts`: supplier cost (any currency) -> NGN using admin rates -> margin -> delivery -> payment fee gross-up. 12 passing tests (`npm test`). Integer kobo only. Throws instead of guessing.
-- `supabase/schema.sql`: tables, row level security, and `deliverable_offers(country, city)`, the single rule that decides what a customer may see. Also `mark_order_paid`, which confirms payment, logs events and queues supplier orders in one transaction.
+- `db/schema.sql`: tables, row level security, and `deliverable_offers(country, city)`, the single rule that decides what a customer may see. Also `mark_order_paid`, which confirms payment, logs events and queues supplier orders in one transaction.
 - `api/quote`: server-side price lock (15 minutes). `api/checkout`: re-checks price and deliverability, creates a pending order, starts Paystack in NGN.
 - `api/paystack/webhook`: verifies signature, dedupes, verifies with Paystack's API, checks amount and currency, then marks paid and submits to suppliers.
 - `lib/suppliers/dispatch.ts`: portal (vendor dashboard + email) and API adapters, retries, row claiming so nothing is sent twice.
 - `lib/payouts.ts`: pays each supplier in their own currency and method (Paystack Transfer for NGN, Wise or manual CSV for others).
 
 ## What you must still do (needs your accounts and decisions)
-1. Create a Supabase project, run `supabase/schema.sql`, add countries, cities, delivery rates and suppliers.
+1. Create a Neon project, run `db/schema.sql`, add countries, cities, delivery rates and suppliers.
 2. Paystack: create a business account, get live keys, ask Paystack to enable international cards on your account, set the webhook URL to `/api/paystack/webhook`. Check current fees and put them in `pricing_settings` (the defaults are placeholders).
 3. Supplier agreements: for each supplier decide portal or API, their currency and how they get paid. API suppliers need an adapter written to their docs.
 4. Wise (or another route) for non-NGN supplier payouts, and your bank for manual batches.

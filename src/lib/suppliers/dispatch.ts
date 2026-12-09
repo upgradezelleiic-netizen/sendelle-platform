@@ -1,5 +1,5 @@
 import { createHmac } from 'node:crypto';
-import { db } from '../server';
+import { query } from '../server';
 
 export interface SupplierOrderPayload {
   orderNumber: string;
@@ -39,26 +39,28 @@ const adapters: Record<string, SupplierAdapter> = { portal, api };
 
 /** Submits queued supplier orders for one order, or all due ones when no id is given. Safe to call repeatedly. */
 export async function dispatchQueued(orderId?: string) {
-  const s = db();
-  let q = s.from('supplier_orders').select('*, suppliers(*), orders(*)').in('status', ['queued', 'failed']).lt('attempts', 5);
-  if (orderId) q = q.eq('order_id', orderId);
-  const { data } = await q;
-  for (const so of data ?? []) {
-    const o = so.orders, sup = so.suppliers;
+  const due = await query(
+    `select so.id, so.attempts, so.payable_minor, so.payable_currency, so.supplier_id,
+            to_jsonb(s.*) as sup, to_jsonb(o.*) as ord
+     from supplier_orders so join suppliers s on s.id = so.supplier_id join orders o on o.id = so.order_id
+     where so.status in ('queued','failed') and so.attempts < 5 and ($1::uuid is null or so.order_id = $1)`, [orderId ?? null]);
+  for (const so of due) {
+    const o = so.ord, sup = so.sup;
     // Claim the row so two workers do not submit the same order twice.
-    const { data: claimed } = await s.from('supplier_orders').update({ status: 'submitted', attempts: so.attempts + 1 }).eq('id', so.id).in('status', ['queued', 'failed']).select('id');
-    if (!claimed?.length) continue;
+    const claimed = await query("update supplier_orders set status = 'submitted', attempts = attempts + 1 where id = $1 and status in ('queued','failed') returning id", [so.id]);
+    if (!claimed.length) continue;
     try {
-      const { data: items } = await s.from('order_items').select('name,qty,options,supplier_offers!inner(supplier_id)').eq('order_id', o.id).eq('supplier_offers.supplier_id', sup.id);
+      const items = await query(
+        `select oi.name, oi.qty, oi.options from order_items oi join supplier_offers f on f.id = oi.offer_id where oi.order_id = $1 and f.supplier_id = $2`, [o.id, sup.id]);
       const { externalRef } = await adapters[sup.integration].submit({
-        orderNumber: o.number, items: items ?? [], recipient: { ...o.recipient, city: o.city, country: o.country_code },
+        orderNumber: o.number, items, recipient: { ...o.recipient, city: o.city, country: o.country_code },
         method: o.method, deliverOn: o.deliver_on, personalization: o.personalization,
-        payable: { amountMinor: Number(so.payable_minor), currency: so.payable_currency },
+        payable: { amountMinor: Number(so.payable_minor), currency: String(so.payable_currency).trim() },
       }, sup.integration_config);
-      await s.from('supplier_orders').update({ external_ref: externalRef, submitted_at: new Date().toISOString(), last_error: null }).eq('id', so.id);
-      await s.from('order_events').insert({ order_id: o.id, stage: 2, note: `Sent to ${sup.name}`, actor: 'system' });
+      await query('update supplier_orders set external_ref = $2, submitted_at = now(), last_error = null where id = $1', [so.id, externalRef]);
+      await query("insert into order_events (order_id, stage, note, actor) values ($1, 2, $2, 'system')", [o.id, `Sent to ${sup.name}`]);
     } catch (e: any) {
-      await s.from('supplier_orders').update({ status: 'failed', last_error: String(e.message ?? e) }).eq('id', so.id);
+      await query("update supplier_orders set status = 'failed', last_error = $2 where id = $1", [so.id, String(e.message ?? e)]);
     }
   }
 }

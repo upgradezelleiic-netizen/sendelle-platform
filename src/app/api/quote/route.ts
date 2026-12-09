@@ -31,13 +31,11 @@ export async function POST(req: Request) {
 
     let quoteId: string | null = null, expiresAt: string | null = null;
     if (usingDatabase()) {
-      const { db } = await import('@/lib/server');
+      const { query } = await import('@/lib/server');
       expiresAt = new Date(Date.now() + 15 * 60_000).toISOString();
-      const { data, error } = await db().from('quotes').insert({
-        country_code: b.country, city: b.city, method, payer, input: { items: b.items }, result: detail, total_kobo: quote.totalKobo, expires_at: expiresAt,
-      }).select('id').single();
-      if (error) throw error;
-      quoteId = data.id;
+      const [row] = await query('insert into quotes (country_code, city, method, payer, input, result, total_kobo, expires_at) values ($1,$2,$3,$4,$5,$6,$7,$8) returning id',
+        [b.country, b.city, method, payer, JSON.stringify({ items: b.items }), JSON.stringify(detail), quote.totalKobo, expiresAt]);
+      quoteId = row.id;
     }
     return NextResponse.json({ quoteId, expiresAt, options, method, quote: detail, paymentsReady: usingDatabase() && !!process.env.PAYSTACK_SECRET_KEY });
   } catch (e: any) {

@@ -1,8 +1,8 @@
 import type { Currency, DeliveryRate, Method, PricingSettings } from './pricing';
 
 /**
- * SAMPLE DATA. Used only when SUPABASE_URL is not set, so the site runs before the database exists.
- * Prices and suppliers here are placeholders. The real catalog lives in Supabase.
+ * SAMPLE DATA. Used only when DATABASE_URL is not set, so the site runs before the database exists.
+ * Prices and suppliers here are placeholders. The real catalog lives in Neon.
  */
 export const SAMPLE_SETTINGS: PricingSettings = {
   fx: { NGN: 1, USD: 1550, GBP: 1960, EUR: 1680, CAD: 1130, AED: 422 },

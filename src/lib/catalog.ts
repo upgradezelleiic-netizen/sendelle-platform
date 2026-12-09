@@ -2,8 +2,8 @@ import 'server-only';
 import { availableMethods, deliveryPriceKobo, sellPriceKobo, type DeliveryRate, type Method, type PricingSettings, type QuoteLineInput } from './pricing';
 import { SAMPLE_OFFERS, SAMPLE_RATES, SAMPLE_SETTINGS, sampleCost } from './sample';
 
-/** Real data (Supabase) when SUPABASE_URL is set, sample data otherwise. */
-export const usingDatabase = () => !!process.env.SUPABASE_URL;
+/** Real data (Neon) when DATABASE_URL is set, sample data otherwise. */
+export const usingDatabase = () => !!process.env.DATABASE_URL;
 
 export interface Listed {
   offerId: string; name: string; category: string; description: string;
@@ -57,13 +57,13 @@ export async function listDeliverable(country: string, city: string): Promise<Li
       return l && availableMethods([l], rs).length ? [toListed(l, o.description, rs, s)] : [];
     });
   }
-  const { db } = await import('./server');
-  const { data: ok } = await db().rpc('deliverable_offers', { p_country: country, p_city: city });
-  if (!ok?.length) return [];
+  const { query } = await import('./server');
+  const ok = await query('select offer_id from deliverable_offers($1, $2)', [country, city]);
+  if (!ok.length) return [];
   const lines = await resolve(ok.map((o: any) => ({ offerId: o.offer_id, qty: 1 })), country, city);
   const rs = await rates(country, city, [...new Set(lines.map((l) => l.supplierId))]);
-  const { data: prods } = await db().from('products').select('id,description').in('id', lines.map((l) => l.productId));
-  return lines.map((l) => toListed(l, prods?.find((p) => p.id === l.productId)?.description ?? '', rs, s));
+  const prods = await query('select id, description from products where id = any($1::uuid[])', [lines.map((l) => l.productId)]);
+  return lines.map((l) => toListed(l, prods.find((p) => p.id === l.productId)?.description ?? '', rs, s));
 }
 
 export async function getListed(offerId: string, country: string, city: string): Promise<Listed | null> {

@@ -1,4 +1,4 @@
-import { db } from './server';
+import { query } from './server';
 import { transfer } from './paystack';
 
 /**
@@ -9,30 +9,27 @@ import { transfer } from './paystack';
  * Payouts are created only for supplier orders that are delivered, and never twice for the same supplier order.
  */
 export async function createDuePayouts() {
-  const s = db();
-  const { data } = await s.from('supplier_orders').select('id,supplier_id,payable_minor,payable_currency,suppliers(payout_method)').eq('status', 'delivered');
-  for (const so of data ?? []) {
-    const { data: existing } = await s.from('supplier_payouts').select('id').eq('supplier_order_id', so.id).maybeSingle();
-    if (existing) continue;
-    await s.from('supplier_payouts').insert({ supplier_order_id: so.id, supplier_id: so.supplier_id, amount_minor: so.payable_minor, currency: so.payable_currency, method: (so as any).suppliers.payout_method });
-  }
+  await query(
+    `insert into supplier_payouts (supplier_order_id, supplier_id, amount_minor, currency, method)
+     select so.id, so.supplier_id, so.payable_minor, so.payable_currency, s.payout_method
+     from supplier_orders so join suppliers s on s.id = so.supplier_id
+     where so.status = 'delivered' and not exists (select 1 from supplier_payouts p where p.supplier_order_id = so.id)`);
 }
 
 export async function runPaystackPayouts(recipientFor: (supplierId: string) => Promise<string>) {
-  const s = db();
-  const { data } = await s.from('supplier_payouts').select('*').eq('status', 'pending').eq('method', 'paystack_transfer').eq('currency', 'NGN');
-  for (const p of data ?? []) {
+  const due = await query("select * from supplier_payouts where status = 'pending' and method = 'paystack_transfer' and currency = 'NGN'");
+  for (const p of due) {
     const ref = `PO-${p.id}`;
-    const { data: claimed } = await s.from('supplier_payouts').update({ status: 'processing', provider_reference: ref }).eq('id', p.id).eq('status', 'pending').select('id');
-    if (!claimed?.length) continue;
+    const claimed = await query("update supplier_payouts set status = 'processing', provider_reference = $2 where id = $1 and status = 'pending' returning id", [p.id, ref]);
+    if (!claimed.length) continue;
     try { await transfer({ amountKobo: Number(p.amount_minor), recipient: await recipientFor(p.supplier_id), reference: ref, reason: 'Sendelle supplier settlement' }); }
-    catch { await s.from('supplier_payouts').update({ status: 'failed' }).eq('id', p.id); }
+    catch { await query("update supplier_payouts set status = 'failed' where id = $1", [p.id]); }
   }
 }
 
 /** CSV for finance: pay in the supplier's currency, then mark rows paid. */
 export async function manualBatchCsv(): Promise<string> {
-  const { data } = await db().from('supplier_payouts').select('id,amount_minor,currency,method,suppliers(name)').eq('status', 'pending').neq('method', 'paystack_transfer');
-  const rows = (data ?? []).map((r: any) => [r.id, r.suppliers.name, r.method, r.currency, (Number(r.amount_minor) / 100).toFixed(2)].join(','));
+  const data = await query("select p.id, p.amount_minor, p.currency, p.method, s.name from supplier_payouts p join suppliers s on s.id = p.supplier_id where p.status = 'pending' and p.method <> 'paystack_transfer'");
+  const rows = data.map((r: any) => [r.id, r.name, r.method, String(r.currency).trim(), (Number(r.amount_minor) / 100).toFixed(2)].join(','));
   return ['payout_id,supplier,method,currency,amount', ...rows].join('\n');
 }
