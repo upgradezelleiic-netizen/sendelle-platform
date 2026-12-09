@@ -203,3 +203,11 @@ begin
   return true;
 end $$;
 
+
+-- Accounts (own auth). Passwords are scrypt hashes; sessions store only a SHA-256 of the cookie token.
+alter table profiles add column if not exists email text, add column if not exists password_hash text;
+create unique index if not exists profiles_email_key on profiles (lower(email));
+create table if not exists sessions (token_hash text primary key, user_id uuid not null references profiles on delete cascade, expires_at timestamptz not null, created_at timestamptz not null default now());
+create table if not exists auth_attempts (id bigserial primary key, email text not null, at timestamptz not null default now());
+create index if not exists auth_attempts_email on auth_attempts (email, at desc);
+alter table saved_dates add column if not exists created_at timestamptz default now();

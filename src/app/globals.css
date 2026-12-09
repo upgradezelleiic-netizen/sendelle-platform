@@ -31,3 +31,24 @@ a{color:inherit}button,input,select,textarea{font:inherit;color:inherit}button{c
 .chips{display:flex;gap:8px;flex-wrap:wrap}.chip{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:6px 14px;text-decoration:none;font-size:.9rem}
 .empty{padding:40px 16px;text-align:center;color:var(--muted);background:var(--paper);border:1px dashed var(--line);border-radius:16px;margin-top:18px}
 footer{margin-top:60px;border-top:1px solid var(--line);padding:24px 0;color:var(--muted);font-size:.9rem}
+.wa{position:fixed;right:14px;bottom:18px;z-index:50;display:flex;align-items:center;gap:8px;background:#25d366;color:#fff;text-decoration:none;font-weight:700;padding:12px 14px;border-radius:999px;box-shadow:0 6px 18px rgba(0,0,0,.28)}
+.wa:hover{filter:brightness(.95)}
+@media(max-width:640px){.wa span{display:none}.wa{padding:13px}}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.tabs a{padding:8px 14px;border-radius:999px;border:1px solid var(--line);text-decoration:none;font-weight:600}
+.tabs a.on{background:var(--brand);color:var(--brand-ink);border-color:transparent}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:12px 0}
+.stat{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px}
+.stat b{display:block;font-size:1.5rem}
+table.t{width:100%;border-collapse:collapse;background:var(--paper);border-radius:12px;overflow:hidden;font-size:.92rem}
+table.t th,table.t td{padding:9px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+table.t th{background:var(--gold-soft);font-size:.8rem;text-transform:uppercase;letter-spacing:.04em}
+.tl{list-style:none;margin:12px 0;padding:0}
+.tl li{position:relative;padding:0 0 14px 28px;color:var(--muted)}
+.tl li::before{content:'';position:absolute;left:4px;top:4px;width:12px;height:12px;border-radius:50%;background:var(--line)}
+.tl li.done{color:var(--ink)}.tl li.done::before{background:var(--good)}
+.tl li.cur{font-weight:700}
+.inline{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
+.inline .fld{margin:0;flex:1;min-width:130px}
+.pill{display:inline-block;padding:2px 9px;border-radius:999px;background:var(--gold-soft);font-size:.78rem;font-weight:600}
+.pill.ok{background:var(--gold-soft);color:var(--good)}.pill.warn{background:var(--gold-soft);color:var(--gold)}

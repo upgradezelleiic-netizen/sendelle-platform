@@ -3,6 +3,7 @@ import { randomInt } from 'node:crypto';
 import { query, loadRates, loadSettings, resolveLines } from '@/lib/server';
 import { initializeTransaction } from '@/lib/paystack';
 import { quoteOrder } from '@/lib/pricing';
+import { getUser } from '@/lib/auth';
 
 /**
  * POST { quoteId, email, recipient:{name,phone,address}, deliverOn, personalization }
@@ -30,10 +31,10 @@ export async function POST(req: Request) {
   let order: { id: string };
   try {
     [order] = await query(
-      `insert into orders (number, email, total_kobo, quote, recipient, country_code, city, method, deliver_on, personalization, display_currency, paystack_reference)
-       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$1) returning id`,
+      `insert into orders (number, email, total_kobo, quote, recipient, country_code, city, method, deliver_on, personalization, display_currency, paystack_reference, customer_id)
+       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$1,$12) returning id`,
       [number, b.email, q.total_kobo, JSON.stringify(q.result), JSON.stringify(b.recipient), q.country_code, q.city, q.method, b.deliverOn ?? null,
-        b.personalization ? JSON.stringify(b.personalization) : null, b.displayCurrency ?? 'NGN']);
+        b.personalization ? JSON.stringify(b.personalization) : null, b.displayCurrency ?? 'NGN', (await getUser())?.id ?? null]);
   } catch { return NextResponse.json({ error: 'order_failed' }, { status: 500 }); }
 
   for (const l of q.result.lines as any[]) {

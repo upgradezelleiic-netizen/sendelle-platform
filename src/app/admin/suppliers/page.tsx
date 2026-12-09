@@ -1,0 +1,20 @@
+import { query } from '@/lib/server';
+import { addSupplier, setSupplierStatus } from '../actions';
+
+export default async function Suppliers() {
+  const [sup, countries] = await Promise.all([query('select * from suppliers order by created_at desc'), query('select code, name from countries order by name')]);
+  return <>
+    <p className="sub">A supplier's gifts are only sold after the supplier is approved. Settlement uses the supplier's own currency and payout method.</p>
+    <table className="t"><thead><tr><th>Name</th><th>Currency</th><th>Payout</th><th>Orders via</th><th>Status</th><th></th></tr></thead><tbody>
+      {sup.map((s) => <tr key={s.id}><td>{s.name}</td><td>{String(s.currency).trim()}</td><td>{s.payout_method}</td><td>{s.integration}</td><td><span className={'pill ' + (s.status === 'approved' ? 'ok' : 'warn')}>{s.status}</span></td>
+        <td><form action={setSupplierStatus} className="inline"><input type="hidden" name="id" value={s.id} /><select name="status" defaultValue={s.status}><option>pending</option><option>approved</option><option>suspended</option></select><button className="chip">Update</button></form></td></tr>)}
+      {!sup.length && <tr><td colSpan={6} className="note">No suppliers yet.</td></tr>}</tbody></table>
+    <form action={addSupplier} className="box"><h3>Add a supplier</h3>
+      <div className="inline"><label className="fld">Name<input name="name" required /></label>
+        <label className="fld">Country<select name="country">{countries.map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}</select></label>
+        <label className="fld">Their currency<input name="currency" maxLength={3} required placeholder="GBP" /></label>
+        <label className="fld">We pay them by<select name="payout"><option value="paystack_transfer">Paystack transfer (NGN)</option><option value="wise">Wise (foreign currency)</option><option value="bank_manual">Manual bank payment</option></select></label>
+        <label className="fld">Orders reach them via<select name="integration"><option value="portal">Order portal / dashboard</option><option value="api">API</option></select></label></div>
+      <button className="btn" style={{ marginTop: 10 }}>Add supplier (starts as pending)</button></form>
+  </>;
+}
