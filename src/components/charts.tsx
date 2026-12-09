@@ -28,8 +28,8 @@ export function HBars({ rows }: { rows: { label: string; value: number; text: st
   return <div className="hbars">{rows.map((r) => <div key={r.label} className="hb"><span>{r.label}</span><div className="trk"><i style={{ width: `${Math.max((r.value / max) * 100, 3)}%` }} /></div><b>{r.text}</b></div>)}</div>;
 }
 
-export function Delta({ cur, prev }: { cur: number; prev: number }) {
+export function Delta({ cur, prev, days = 30 }: { cur: number; prev: number; days?: number }) {
   if (!prev) return <span className="dl flat">{cur ? 'New' : 'No data yet'}</span>;
   const p = ((cur - prev) / prev) * 100;
-  return <span className={'dl ' + (p >= 0 ? 'up' : 'down')}>{p >= 0 ? '▲' : '▼'} {Math.abs(p).toFixed(0)}% vs previous 30 days</span>;
+  return <span className={'dl ' + (p >= 0 ? 'up' : 'down')}>{p >= 0 ? '▲' : '▼'} {Math.abs(p).toFixed(0)}% vs previous {days} days</span>;
 }

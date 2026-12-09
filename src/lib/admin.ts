@@ -5,6 +5,7 @@ const PAID = "status not in ('pending_payment','cancelled')";
 const REV = "status not in ('pending_payment','cancelled','refunded')";
 
 export interface Overview {
+  range: number; profit: number; channels: { ch: string; n: number; kobo: number }[]; topCustomers: { email: string; n: number; kobo: number }[];
   rev30: number; revPrev: number; ord30: number; ordPrev: number; cust: number; custNew: number; todo: number;
   daily: { day: string; kobo: number; n: number }[];
   byStatus: { status: string; n: number }[];
@@ -16,20 +17,23 @@ export interface Overview {
   checklist: { label: string; done: boolean; href: string }[];
 }
 
-export async function overview(): Promise<Overview> {
-  const [[cur], [prev], daily, byStatus, dest, gifts, recent, [cust], [fun], [al], [setup]] = await Promise.all([
-    query(`select coalesce(sum(total_kobo),0) as rev, count(*)::int as n from orders where ${REV} and created_at > now() - interval '30 days'`),
-    query(`select coalesce(sum(total_kobo),0) as rev, count(*)::int as n from orders where ${REV} and created_at between now() - interval '60 days' and now() - interval '30 days'`),
-    query(`select to_char(d, 'YYYY-MM-DD') as day, coalesce(sum(o.total_kobo),0) as kobo, count(o.id)::int as n from generate_series(current_date - 29, current_date, '1 day') d
+export async function overview(rangeIn = 30): Promise<Overview> {
+  const range = [7, 30, 90].includes(rangeIn) ? rangeIn : 30;
+  const [[cur], [prev], daily, byStatus, dest, gifts, recent, channels, topCustomers, [cust], [fun], [al], [setup]] = await Promise.all([
+    query(`select coalesce(sum(total_kobo),0) as rev, count(*)::int as n, coalesce(sum((quote->>'profitKobo')::bigint),0) as profit from orders where ${REV} and created_at > now() - interval '${range} days'`),
+    query(`select coalesce(sum(total_kobo),0) as rev, count(*)::int as n from orders where ${REV} and created_at between now() - interval '${range * 2} days' and now() - interval '${range} days'`),
+    query(`select to_char(d, 'YYYY-MM-DD') as day, coalesce(sum(o.total_kobo),0) as kobo, count(o.id)::int as n from generate_series(current_date - ${range - 1}, current_date, '1 day') d
            left join orders o on o.created_at::date = d::date and o.${REV} group by d order by d`),
     query('select status, count(*)::int n from orders group by status order by n desc'),
     query(`select country_code as country, city, count(*)::int as n, sum(total_kobo) as kobo from orders where ${REV} group by 1,2 order by kobo desc limit 6`),
     query(`select i.name, sum(i.qty)::int as qty, sum(i.qty * i.unit_sell_kobo) as kobo from order_items i join orders o on o.id = i.order_id where o.${REV} group by i.name order by kobo desc limit 6`),
     query(`select number, status, total_kobo, city, country_code, email, created_at from orders where ${PAID} order by created_at desc limit 8`),
+    query(`select coalesce(channel,'other') as ch, count(*)::int as n, sum(amount_kobo) as kobo from payments where status = 'success' and verified_at > now() - interval '${range} days' group by 1 order by kobo desc`),
+    query(`select email, count(*)::int as n, sum(total_kobo) as kobo from orders where ${REV} and created_at > now() - interval '${range} days' group by email order by kobo desc limit 5`),
     query(`select count(*) filter (where role='customer')::int as n, count(*) filter (where role='customer' and created_at > now() - interval '30 days')::int as fresh from profiles where email is not null`),
-    query(`select (select count(*) from quotes where created_at > now() - interval '30 days')::int quotes,
-                  (select count(*) from orders where created_at > now() - interval '30 days')::int orders,
-                  (select count(*) from orders where ${PAID} and created_at > now() - interval '30 days')::int paid`),
+    query(`select (select count(*) from quotes where created_at > now() - interval '${range} days')::int as quotes,
+                  (select count(*) from orders where created_at > now() - interval '${range} days')::int as orders,
+                  (select count(*) from orders where ${PAID} and created_at > now() - interval '${range} days')::int as paid`),
     query(`select (select count(*) from supplier_orders where status = 'failed')::int failed,
                   (select count(*) from payments where status = 'mismatch')::int mismatch,
                   (select count(*) from products where not approved)::int pend_products,
@@ -51,6 +55,7 @@ export async function overview(): Promise<Overview> {
   if (al.pend_sup) alerts.push({ level: 'warn', text: `${al.pend_sup} supplier(s) waiting for approval`, href: '/admin/suppliers' });
   if (al.low_stock) alerts.push({ level: 'info', text: `${al.low_stock} gift(s) low on stock (5 or fewer)`, href: '/admin/products' });
   return {
+    range, profit: Number(cur.profit), channels: channels.map((c) => ({ ...c, kobo: Number(c.kobo) })), topCustomers: topCustomers.map((c) => ({ ...c, kobo: Number(c.kobo) })),
     rev30: Number(cur.rev), revPrev: Number(prev.rev), ord30: cur.n, ordPrev: prev.n, cust: cust.n, custNew: cust.fresh, todo: al.todo,
     daily: daily.map((d) => ({ day: d.day, kobo: Number(d.kobo), n: d.n })), byStatus, dest: dest.map((d) => ({ ...d, kobo: Number(d.kobo) })),
     gifts: gifts.map((g) => ({ ...g, kobo: Number(g.kobo) })), recent, funnel: fun, alerts,

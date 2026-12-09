@@ -8,7 +8,7 @@ export default async function System() {
     ['RESEND_API_KEY', !!process.env.RESEND_API_KEY, 'Needed to send order emails (not built yet)'],
   ];
   const [c] = await query(`select (select count(*) from profiles)::int users, (select count(*) from orders)::int orders, (select count(*) from products)::int products, (select count(*) from suppliers)::int suppliers, (select count(*) from webhook_events)::int webhooks`);
-  const audit = await query('select * from pricing_audit order by at desc limit 15');
+  const audit = await query('select a.*, p.email from pricing_audit a left join profiles p on p.id = a.actor order by a.at desc limit 30');
   return <>
     <h1>System</h1><p className="sub">Is everything connected? Values are never shown here, only whether they are set.</p>
     <div className="grid2">
@@ -19,7 +19,7 @@ export default async function System() {
     </div>
     <div className="grid2">
       <div className="panel"><h3>Database</h3><dl className="kv"><dt>Accounts</dt><dd>{c.users}</dd><dt>Orders</dt><dd>{c.orders}</dd><dt>Products</dt><dd>{c.products}</dd><dt>Suppliers</dt><dd>{c.suppliers}</dd><dt>Payment events</dt><dd>{c.webhooks}</dd></dl></div>
-      <div className="panel"><h3>Recent price changes</h3>{audit.length ? audit.map((a) => <div className="row" key={a.id}><span>{a.table_name}: {JSON.stringify(a.change)}</span><span className="note">{new Date(a.at).toLocaleString('en-GB')}</span></div>) : <p className="note">No changes yet.</p>}</div>
+      <div className="panel"><h3>Activity log</h3>{audit.length ? audit.map((a) => <div className="row" key={a.id}><span><b>{a.table_name}</b> {JSON.stringify(a.change)}<br /><span className="note">{a.email ?? 'system'}</span></span><span className="note">{new Date(a.at).toLocaleString('en-GB')}</span></div>) : <p className="note">No activity yet.</p>}</div>
     </div>
   </>;
 }

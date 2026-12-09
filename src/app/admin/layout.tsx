@@ -10,6 +10,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     <div className="adm">
       <aside className="adm-side">
         <div className="adm-me"><b>{me.fullName ?? 'Admin'}</b><span className="note">{me.email}</span><Link href="/" className="note">View store</Link></div>
+        <form action="/admin/search" className="adm-search"><input type="search" name="q" placeholder="Search everything" aria-label="Search the admin area" /></form>
         <AdminNav counts={c} />
       </aside>
       <section className="adm-main">{children}</section>
