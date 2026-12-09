@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sendelle Gifts Without Borders</title>
+<meta name="claude:search" content="Sendelle is a prototype of an international gift delivery marketplace. Pick the sender and recipient country and see only gifts that can be delivered there, then customize, bundle, schedule and check out in a chosen currency. Includes a gift finder, build a gift box, gift cards, order tracking and a customer dashboard. Styled in cream, champagne gold and burgundy. Prices are shown in Nigerian naira with city based delivery charges. Includes demo admin and vendor dashboards. Sample products and demo checkout.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: announcement bar, sticky two-row header, hash-routed views, bottom tab bar on phones. */
+:root{--bg:#fbf6ee;--paper:#fffdf9;--ink:#2b1a1e;--muted:#7b6a6d;--brand:#5e1527;--brand-ink:#fff7ea;--gold:#9b7a43;--gold-soft:#f1e5cb;--line:#eadfcb;--display:'Cormorant Garamond',Georgia,serif;--body:'DM Sans',system-ui,sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1a1013;--paper:#251619;--ink:#f6ece6;--muted:#b9a5a6;--brand:#a3304f;--brand-ink:#fff;--gold:#d4b27a;--gold-soft:#3a2a22;--line:#3b2a2e;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1a1013;--paper:#251619;--ink:#f6ece6;--muted:#b9a5a6;--brand:#a3304f;--brand-ink:#fff;--gold:#d4b27a;--gold-soft:#3a2a22;--line:#3b2a2e;color-scheme:dark}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);line-height:1.5}
+h1,h2,h3{font-family:var(--display);font-weight:700;margin:0;text-wrap:balance;line-height:1.1}
+a{color:inherit}button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:1200px;margin:0 auto;padding:0 16px}
+.ann{background:var(--brand);color:var(--brand-ink);text-align:center;font-size:.85rem;padding:8px 16px;letter-spacing:.04em;min-height:36px}
+header.top{position:sticky;top:0;z-index:30;background:var(--bg);border-bottom:1px solid var(--line)}
+.hr1{display:flex;align-items:center;gap:10px;padding:10px 0}
+.logo{font-family:var(--display);font-size:1.9rem;font-weight:700;color:var(--brand);letter-spacing:.03em;text-decoration:none;margin-right:auto}
+.logo i{font-style:normal;color:var(--gold)}
+.sel{background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:8px 12px;max-width:100%}
+.pill{background:transparent;border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-weight:500}
+.cartbtn{background:var(--brand);color:var(--brand-ink);border:0;border-radius:999px;padding:9px 16px;font-weight:700;text-decoration:none;display:inline-flex;gap:8px;align-items:center}
+.cartbtn b{background:var(--brand-ink);color:var(--brand);border-radius:999px;min-width:22px;height:22px;display:grid;place-items:center;font-size:.78rem}
+.nav{display:flex;gap:2px;overflow-x:auto;padding:0 0 8px;scrollbar-width:none}
+.nav a{flex:none;text-decoration:none;padding:7px 12px;border-radius:999px;font-size:.92rem;color:var(--muted)}
+.nav a:hover,.nav a.on{background:var(--gold-soft);color:var(--ink)}
+.tabs{display:none}
+@media (max-width:760px){.tabs{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--paper);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}.tabs a{text-align:center;padding:12px 4px;font-size:.78rem;text-decoration:none;color:var(--muted)}.tabs a.on{color:var(--brand);font-weight:700}body{padding-bottom:58px}.hide-m{display:none}}
+</style>
+<div class="ann" id="ann" aria-live="polite"></div>
+<header class="top"><div class="wrap">
+  <div class="hr1">
+    <a class="logo" href="#home">Sendelle<i>.</i></a>
+    <select class="sel" id="curSel" data-s="cur" aria-label="Currency"></select>
+    <button class="pill hide-m" id="loginBtn" data-act="login">Login / Sign Up</button>
+    <a class="cartbtn" href="#cart" aria-label="Shopping cart">Cart <b id="cartCount">0</b></a>
+  </div>
+  <nav class="nav" id="nav" aria-label="Main"></nav>
+</div></header>
+
+<style>
+main{min-height:60vh}
+.btn{display:inline-block;background:var(--brand);color:var(--brand-ink);border:0;border-radius:999px;padding:12px 24px;font-weight:700;text-decoration:none;text-align:center}
+.btn.gold{background:#d9bb82;color:#3a0f1b}
+.btn.line{background:transparent;color:inherit;border:1px solid currentColor}
+.btn.sm{padding:8px 16px;font-size:.9rem}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.hero{background:radial-gradient(120% 120% at 80% 0,#7d2036 0,#4a0f1f 55%,#2f0912 100%);color:#fbeed6;border-radius:0 0 28px 28px;overflow:hidden}
+.hero .wrap{display:grid;grid-template-columns:1.1fr .9fr;gap:24px;align-items:center;padding-top:44px;padding-bottom:44px}
+.eyebrow{letter-spacing:.2em;text-transform:uppercase;font-size:.75rem;color:#d9bb82;font-weight:700}
+.hero h1{font-size:clamp(2.3rem,5.4vw,4rem);margin:10px 0 14px}
+.hero p{max-width:52ch;color:#ead9bd;margin:0 0 22px}
+.hero .cta{display:flex;gap:10px;flex-wrap:wrap}
+.hero svg{width:100%;height:auto;display:block}
+@media (max-width:820px){.hero .wrap{grid-template-columns:1fr;padding-top:28px}.hero svg{max-width:420px;margin:0 auto}}
+.gs{background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:20px;margin:-26px auto 0;position:relative;box-shadow:0 12px 30px rgba(60,20,30,.12)}
+.gs h2{font-size:1.5rem;margin-bottom:4px}
+.gsf{display:grid;grid-template-columns:repeat(4,1fr) auto;gap:12px;margin-top:14px;align-items:end}
+.fld{display:flex;flex-direction:column;gap:4px;font-size:.8rem;color:var(--muted);min-width:0}
+.fld select,.fld input,.fld textarea{padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+@media (max-width:900px){.gsf{grid-template-columns:1fr 1fr}.gsf .btn{grid-column:1/-1}}
+.sec{margin:44px 0}
+.sh{display:flex;justify-content:space-between;align-items:end;gap:12px;margin-bottom:16px}
+.sh h2{font-size:clamp(1.7rem,3.6vw,2.4rem)}
+.sh a{color:var(--brand);font-weight:700;text-decoration:none;white-space:nowrap}
+.sub{color:var(--muted);margin:4px 0 0}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.tile{display:block;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:16px;text-decoration:none;font-weight:500;transition:transform .2s,border-color .2s}
+.tile:hover{transform:translateY(-3px);border-color:var(--gold)}
+.tile small{display:block;color:var(--muted);font-weight:400;margin-top:2px}
+.catt{padding:0;overflow:hidden}.catt .im{aspect-ratio:4/3}.catt .im svg{width:100%;height:100%;display:block}.catt span{display:block;padding:10px 12px;font-weight:700}
+.hs{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:10px;scrollbar-width:thin}
+.hs>*{flex:none;width:230px;scroll-snap-align:start;min-width:0}
+.pg{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}
+.pc{background:var(--paper);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;min-width:0;box-shadow:0 2px 10px rgba(60,20,30,.05)}
+.pw{position:relative}.pimg{display:block;aspect-ratio:1/1}.pimg svg{width:100%;height:100%;display:block}
+.badge{position:absolute;left:10px;top:10px;background:#d9bb82;color:#3a0f1b;font-size:.75rem;font-weight:700;padding:3px 9px;border-radius:999px}
+.heart{position:absolute;right:10px;top:10px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(255,255,255,.9);display:grid;place-items:center}
+.heart svg{width:18px;height:18px;fill:none;stroke:#5e1527;stroke-width:2}.heart.on svg{fill:#c8264b;stroke:#c8264b}
+.pi{padding:12px 14px 14px;display:flex;flex-direction:column;gap:5px;flex:1}
+.pi h3{font-family:var(--body);font-size:1rem;font-weight:700;line-height:1.3}
+.pi h3 a{text-decoration:none}
+.pr{font-weight:700;font-variant-numeric:tabular-nums}.pr s{color:var(--muted);font-weight:400;margin-left:6px;font-size:.85rem}
+.meta{font-size:.8rem;color:var(--muted)}.ok{color:#2c7a4b}.no{color:#b3261e}
+.pc.off .pimg{filter:grayscale(.8);opacity:.7}
+.pi .btn{margin-top:auto}
+.band{background:var(--gold-soft);border-radius:24px;padding:28px}
+.feat{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.feat a{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:18px;text-decoration:none}
+.feat b{font-family:var(--display);font-size:1.3rem;display:block;margin-bottom:4px}
+.feat span{color:var(--muted);font-size:.92rem}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;counter-reset:s}
+.steps div{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:18px;counter-increment:s}
+.steps div::before{content:counter(s);display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--brand);color:var(--brand-ink);font-weight:700;margin-bottom:10px}
+.note{font-size:.82rem;color:var(--muted)}
+footer{background:#2f0912;color:#ead9bd;margin-top:60px;padding:36px 0 30px}
+footer .wrap{display:grid;grid-template-columns:1.4fr repeat(3,1fr);gap:24px}
+footer a{display:block;text-decoration:none;color:#ead9bd;padding:3px 0}
+footer h3{font-family:var(--body);font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;color:#d9bb82;margin-bottom:8px}
+@media (max-width:760px){footer .wrap{grid-template-columns:1fr 1fr}}
+</style>
+<main id="view"></main>
+
+<footer><div class="wrap">
+  <div><div class="logo" style="color:#fbeed6">Sendelle<i>.</i></div><p style="max-width:34ch">Gifts without borders. Choose a gift, pick a destination, and local partners deliver it.</p><p class="note" style="color:#b9a5a6">Prototype with sample products. No payments are taken.</p></div>
+  <div><h3>Shop</h3><a href="#shop">All gifts</a><a href="#categories">Categories</a><a href="#occasions">Occasions</a><a href="#finder">Gift finder</a><a href="#build">Build a gift</a><a href="#cards">Gift cards</a></div>
+  <div><h3>Help</h3><a href="#track">Track order</a><a href="#faq">FAQs</a><a href="#contact">Contact</a><a href="#how-it-works">How it works</a></div>
+  <div><h3>Company</h3><a href="#about">About us</a><a href="#vendors">Sell on Sendelle</a><a href="#vendor">Vendor dashboard (demo)</a><a href="#admin">Admin dashboard (demo)</a><a href="#account">My account</a></div>
+</div></footer>
+<nav class="tabs" id="tabs" aria-label="Quick"></nav>
+
+<style>
+.page{padding:28px 0}
+.page h1{font-size:clamp(2rem,4.5vw,3rem);margin-bottom:6px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px;margin:16px 0}
+.bar .fld{flex:1 1 150px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:7px 14px;font-size:.9rem}
+.chip.on{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+.empty{padding:40px 16px;text-align:center;color:var(--muted);background:var(--paper);border:1px dashed var(--line);border-radius:16px}
+.pd{display:grid;grid-template-columns:1fr 1fr;gap:32px}
+.gal .main{border-radius:20px;overflow:hidden;aspect-ratio:1/1}.gal .main svg{width:100%;height:100%;display:block}
+.gal .th{display:flex;gap:10px;margin-top:10px}.gal .th button{width:72px;height:72px;border-radius:12px;overflow:hidden;padding:0;border:2px solid transparent}.gal .th button.on{border-color:var(--brand)}.gal .th svg{width:100%;height:100%;display:block}
+.box{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:16px;margin:14px 0}
+.box h3{font-size:1.3rem;margin-bottom:8px}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:10px;border:1px solid var(--line);border-radius:12px;margin:6px 0;background:var(--bg)}
+.opt input{margin-top:4px}.opt span{flex:1}.opt em{font-style:normal;font-weight:700;white-space:nowrap}
+.big{font-size:1.8rem;font-family:var(--display);font-weight:700}
+@media (max-width:820px){.pd{grid-template-columns:1fr}}
+.two{display:grid;grid-template-columns:1.5fr 1fr;gap:24px;align-items:start}
+@media (max-width:900px){.two{grid-template-columns:1fr}}
+.cl{display:grid;grid-template-columns:72px 1fr auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.cl .mini{width:72px;height:72px;border-radius:12px;overflow:hidden}.cl .mini svg{width:100%;height:100%;display:block}
+.qty{display:inline-flex;align-items:center;gap:8px;margin-top:4px}.qty button{width:28px;height:28px;border-radius:50%;border:1px solid var(--line);background:var(--paper)}
+.link{background:none;border:0;color:var(--muted);text-decoration:underline;font-size:.85rem;padding:0}
+.tot{display:flex;justify-content:space-between;padding:4px 0}.tot.b{font-weight:700;font-size:1.15rem;border-top:1px solid var(--line);margin-top:8px;padding-top:10px}
+.sticky{position:sticky;top:120px}
+.gcard{border-radius:18px;padding:22px;color:#fff;min-height:190px;display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(135deg,var(--c1),var(--c2))}
+.gcard h3{font-size:1.7rem}.gcard p{margin:6px 0 0;white-space:pre-wrap}
+.tl{list-style:none;padding:0;margin:16px 0}
+.tl li{display:flex;gap:14px;padding:0 0 18px;position:relative}
+.tl li::before{content:'';position:absolute;left:11px;top:24px;bottom:0;width:2px;background:var(--line)}
+.tl li:last-child::before{display:none}
+.tl i{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--line);background:var(--bg);display:grid;place-items:center;font-style:normal;font-size:.7rem}
+.tl li.done i{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}.tl li.done::before{background:var(--brand)}
+.tl li.now i{border-color:var(--gold);box-shadow:0 0 0 4px var(--gold-soft)}
+.tl b{display:block}.tl span{color:var(--muted);font-size:.85rem}
+details{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:8px 0}summary{font-weight:700;cursor:pointer}details p{color:var(--muted);margin:8px 0 0}
+.tbl{width:100%;border-collapse:collapse;font-size:.9rem}.tbl th,.tbl td{padding:8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}.tbl input[type=number]{width:96px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}.stat b{display:block;font-size:1.5rem;font-family:var(--display)}.box .fld input[type=number]{margin-top:2px}
+.prog{display:flex;gap:3px;margin-top:8px}.prog i{flex:1;height:6px;border-radius:3px;background:var(--line)}.prog i.on{background:var(--brand)}
+dialog{border:0;border-radius:20px;padding:22px;max-width:min(420px,calc(100% - 32px));width:100%;background:var(--paper);color:var(--ink)}dialog::backdrop{background:rgba(30,8,14,.55)}
+.toast{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;z-index:60;font-size:.9rem;display:none;max-width:calc(100% - 32px);text-align:center}
+.toast.on{display:block}
+.tabrow{display:flex;gap:6px;overflow-x:auto;margin:14px 0}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media (max-width:560px){.grid2{grid-template-columns:1fr}}
+</style>
+<dialog id="dlg"></dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+/* ---------- data ---------- */
+var C={
+ NG:{n:'Nigeria',dc:'NGN',std:[2,4],exp:[1,2],sd:1,cities:{'Lagos':{std:3500,exp:6500,same:9000},'Abuja':{std:5000,exp:8500,same:11000},'Port Harcourt':{std:5500,exp:9500},'Ibadan':{std:4500,exp:8000},'Kano':{std:7000,x:1}}},
+ GB:{n:'United Kingdom',dc:'GBP',std:[2,3],exp:[1,2],sd:1,cities:{'London':{std:9,exp:18,same:24},'Manchester':{std:11,exp:20},'Birmingham':{std:11,exp:20}}},
+ US:{n:'United States',dc:'USD',std:[3,5],exp:[1,2],sd:0,cities:{'New York':{std:12,exp:24},'Los Angeles':{std:14,exp:26},'Houston':{std:14,exp:26}}},
+ CA:{n:'Canada',dc:'CAD',std:[3,5],exp:[1,3],sd:0,cities:{'Toronto':{std:14,exp:28},'Vancouver':{std:16,exp:30}}},
+ AE:{n:'United Arab Emirates',dc:'AED',std:[2,3],exp:[1,2],sd:1,cities:{'Dubai':{std:25,exp:50,same:65},'Abu Dhabi':{std:30,exp:55}}}
+};
+var ALLC=['NG','GB','US','CA','AE'];
+var CURS=['NGN','USD','GBP','EUR','CAD','AED'];
+var SUP=[
+ {id:'lagos',n:'Lagos Blooms and Bakes',c:'NG',cur:'NGN',pay:'Paystack transfer (NGN)'},
+ {id:'london',n:'London Florist Co',c:'GB',cur:'GBP',pay:'Wise payout (GBP)'},
+ {id:'nyc',n:'NY Gift House',c:'US',cur:'USD',pay:'Wise payout (USD)'},
+ {id:'toronto',n:'Maple Gifts Canada',c:'CA',cur:'CAD',pay:'Wise payout (CAD)'},
+ {id:'dubai',n:'Dubai Gift Souq',c:'AE',cur:'AED',pay:'Bank transfer (AED), manual batch'}
+];
+var SUPBY={},SUPC={};SUP.forEach(function(s){SUPBY[s.id]=s;SUPC[s.c]=s});
+var OLD={GBP:.79,USD:1,CAD:1.37,AED:3.67,EUR:.92};
+/* Admin-controlled pricing. Amounts are whole naira. Mirrors src/lib/pricing.ts in the backend. */
+var ADM=load('sn_admin2',{fx:{NGN:1,USD:1550,GBP:1960,EUR:1680,CAD:1130,AED:422},buf:0,margin:30,cat:{luxury:20},dm:15,round:100,lf:{pct:1.5,flat:100,waive:2500,cap:2000},xf:{pct:3.9,flat:0,waive:0,cap:1000000000},vend:{},custom:[]});
+if(ADM.cities){Object.keys(ADM.cities).forEach(function(k){if(C[k])C[k].cities=ADM.cities[k]})}
+function saveAdm(){ADM.cities={};ALLC.forEach(function(k){ADM.cities[k]=C[k].cities});try{localStorage.setItem('sn_admin2',JSON.stringify(ADM))}catch(e){}}
+function ceilTo(n,s){return Math.ceil(n/s)*s}
+function conv(amt,cur){return amt*ADM.fx[cur]*(1+ADM.buf/100)}
+function sellOf(costNgn,pct){return ceilTo(costNgn*(1+pct/100),ADM.round)}
+function pmargin(p){return p.mo!=null?p.mo:(ADM.cat[p.cat]!=null?ADM.cat[p.cat]:ADM.margin)}
+function calc(p,c){var s=p.custSup?SUPBY[p.custSup]:SUPC[c],cur=s.cur,v=ADM.vend[p.id+'|'+c]||{},cost;
+ if(p.custSup)cost=p.cost;else cost=v.cost!=null?v.cost:(cur==='NGN'?Math.round(p.u*1000/500)*500:Math.round(p.u*OLD[cur]*.7));
+ var costNgn=Math.ceil(conv(cost,cur));return {sup:s.id,cur:cur,cost:cost,costNgn:costNgn,sell:sellOf(costNgn,pmargin(p)),off:!!v.off}}
+function dprice(cost,to){return ceilTo(conv(cost,C[to].dc)*(1+ADM.dm/100),ADM.round)}
+function feeOf(T,f){return Math.min(Math.ceil(T*f.pct/100+(T>=f.waive?f.flat:0)),f.cap)}
+function gross(net,f){var best=Infinity;[Math.ceil(net/(1-f.pct/100)),Math.ceil((net+f.flat)/(1-f.pct/100)),net+f.cap].forEach(function(c){var t=c;for(var i=0;i<400&&t-feeOf(t,f)<net;i++)t++;if(t-feeOf(t,f)>=net&&t<best)best=t});while(best-1>=net&&best-1-feeOf(best-1,f)>=net)best--;return best}
+function cityFor(to){return(to===S.to&&C[to].cities[S.city])?S.city:Object.keys(C[to].cities)[0]}
+function itemOf(p){return {type:'p',per:p.cat==='flowers'||p.cat==='cakes',sd:p.fl.indexOf('S')>-1}}
+/* delivery methods that can carry every item to this city. Empty means it cannot ship. */
+function methodsFor(items,to,city){var ct=C[to]&&C[to].cities[city];if(!ct||!items.length)return[];var phys=items.filter(function(i){return i.type!=='card'});
+ if(!phys.length)return [['digital','Email delivery',[0,0],0,0]];var out=[];
+ ['std','exp','same'].forEach(function(m){if(ct[m]==null||ct[m]==='')return;if(m==='std'&&phys.some(function(i){return i.per}))return;if(m==='same'&&!phys.every(function(i){return i.sd}))return;
+  var d=m==='same'?[0,0]:(m==='std'?[C[to].std[0]+(ct.x||0),C[to].std[1]+(ct.x||0)]:C[to].exp);
+  out.push([m,{std:'Standard',exp:'Express',same:'Same day'}[m],d,dprice(ct[m],to),ct[m]])});return out}
+function avail(p,to){if(p.av.indexOf(to)<0||calc(p,to).off)return false;return methodsFor([itemOf(p)],to,cityFor(to)).length>0}
+
+var CAT={
+ flowers:{n:'Flowers and bouquets',i:'flower',c:'#c2446a',d:'#7a1f3d'},
+ cakes:{n:'Cakes and desserts',i:'cake',c:'#c7803f',d:'#7b3f1a'},
+ chocolates:{n:'Chocolates and sweets',i:'choc',c:'#8a4a2f',d:'#40190f'},
+ hampers:{n:'Gift hampers and baskets',i:'hamper',c:'#a8613d',d:'#5b2a18'},
+ beauty:{n:'Perfumes and beauty',i:'perfume',c:'#b3578f',d:'#5e1f4a'},
+ jewelry:{n:'Watches and jewelry',i:'ring',c:'#b89349',d:'#6b4d17'},
+ fashion:{n:'Fashion and accessories',i:'bag',c:'#3f7b6c',d:'#1b3f36'},
+ tech:{n:'Electronics and gadgets',i:'phone',c:'#4c5f8f',d:'#1f2b52'},
+ custom:{n:'Personalized gifts',i:'frame',c:'#a0455a',d:'#521628'},
+ plush:{n:'Teddy bears and plush',i:'bear',c:'#c98e6b',d:'#7a4630'},
+ balloons:{n:'Balloons and decorations',i:'balloon',c:'#d0608a',d:'#80254b'},
+ food:{n:'Food and drinks',i:'cup',c:'#7e6a3a',d:'#3d3216'},
+ baby:{n:'Baby gifts',i:'baby',c:'#6e9bb5',d:'#2f566e'},
+ luxury:{n:'Luxury gifts',i:'diamond',c:'#8a6a2c',d:'#3a2a0c'},
+ home:{n:'Home and lifestyle',i:'lamp',c:'#7c6a8f',d:'#3a2c52'},
+ experience:{n:'Experiences and vouchers',i:'ticket',c:'#3f8a8a',d:'#173f45'}
+};
+var ICON={
+ flower:'<g fill="#fff" opacity=".92"><circle cx="50" cy="22" r="10"/><circle cx="68" cy="36" r="10"/><circle cx="61" cy="58" r="10"/><circle cx="39" cy="58" r="10"/><circle cx="32" cy="36" r="10"/></g><circle cx="50" cy="42" r="8" fill="__a"/><path d="M50 52v36M50 72c-12-2-18-10-18-16 10 0 17 6 18 16z" stroke="#fff" stroke-width="4" fill="#fff"/>',
+ cake:'<rect x="24" y="52" width="52" height="30" rx="5" fill="#fff"/><path d="M24 62c8 8 12-4 18 4s12-6 18 2 10-4 16 0V52H24z" fill="__a" opacity=".5"/><rect x="48" y="34" width="4" height="18" fill="#fff"/><ellipse cx="50" cy="30" rx="4" ry="6" fill="#fff"/>',
+ choc:'<rect x="24" y="36" width="52" height="40" rx="6" fill="#fff"/><g fill="__a"><circle cx="38" cy="50" r="5"/><circle cx="50" cy="50" r="5"/><circle cx="62" cy="50" r="5"/><circle cx="38" cy="64" r="5"/><circle cx="50" cy="64" r="5"/><circle cx="62" cy="64" r="5"/></g>',
+ hamper:'<path d="M22 50h56l-6 32H28z" fill="#fff"/><path d="M32 50c0-26 36-26 36 0" fill="none" stroke="#fff" stroke-width="5"/><path d="M40 60v16M50 60v16M60 60v16" stroke="__a" stroke-width="3"/>',
+ perfume:'<rect x="32" y="46" width="36" height="36" rx="8" fill="#fff"/><rect x="43" y="30" width="14" height="16" fill="#fff"/><rect x="40" y="22" width="20" height="10" rx="3" fill="#fff"/><circle cx="50" cy="64" r="8" fill="__a" opacity=".6"/>',
+ ring:'<circle cx="50" cy="62" r="22" fill="none" stroke="#fff" stroke-width="8"/><path d="M42 32l8-10 8 10-8 12z" fill="#fff"/>',
+ bag:'<path d="M26 40h48l4 42H22z" fill="#fff"/><path d="M38 40c0-18 24-18 24 0" fill="none" stroke="#fff" stroke-width="5"/>',
+ phone:'<rect x="32" y="20" width="36" height="64" rx="8" fill="#fff"/><circle cx="50" cy="74" r="3" fill="__a"/><rect x="40" y="28" width="20" height="36" rx="3" fill="__a" opacity=".4"/>',
+ frame:'<rect x="22" y="26" width="56" height="52" fill="#fff"/><rect x="30" y="34" width="40" height="36" fill="__a" opacity=".5"/><path d="M30 70l14-14 10 8 8-8 8 14z" fill="#fff"/><circle cx="42" cy="46" r="5" fill="#fff"/>',
+ bear:'<circle cx="50" cy="54" r="26" fill="#fff"/><circle cx="30" cy="32" r="10" fill="#fff"/><circle cx="70" cy="32" r="10" fill="#fff"/><circle cx="41" cy="50" r="3" fill="__a"/><circle cx="59" cy="50" r="3" fill="__a"/><ellipse cx="50" cy="62" rx="8" ry="6" fill="__a" opacity=".5"/>',
+ balloon:'<ellipse cx="38" cy="40" rx="16" ry="20" fill="#fff"/><ellipse cx="62" cy="36" rx="16" ry="20" fill="#fff" opacity=".8"/><path d="M38 60l-4 26M62 56l4 30" stroke="#fff" stroke-width="2"/>',
+ cup:'<path d="M26 38h40l-4 34a8 8 0 0 1-8 8H38a8 8 0 0 1-8-8z" fill="#fff"/><path d="M66 46h6a8 8 0 0 1 0 14h-8" fill="none" stroke="#fff" stroke-width="5"/>',
+ baby:'<circle cx="50" cy="40" r="14" fill="#fff"/><path d="M26 82c0-22 12-30 24-30s24 8 24 30z" fill="#fff"/>',
+ diamond:'<path d="M28 38h44l10 14-32 32L18 52z" fill="#fff"/><path d="M18 52h64M40 38l10 46 10-46" fill="none" stroke="__a" stroke-width="2"/>',
+ lamp:'<path d="M34 30h32l8 28H26z" fill="#fff"/><rect x="48" y="58" width="4" height="22" fill="#fff"/><rect x="36" y="80" width="28" height="5" rx="2" fill="#fff"/>',
+ ticket:'<path d="M20 38h60v10a6 6 0 0 0 0 12v10H20V60a6 6 0 0 0 0-12z" fill="#fff"/><path d="M58 38v32" stroke="__a" stroke-dasharray="3 3" stroke-width="2"/>'
+};
+var DEF={
+ flowers:[['birthday','anniversary','valentines','mothers','justbecause','getwell'],['her','mom','couples','friends']],
+ cakes:[['birthday','anniversary','congrats','graduation'],['friends','kids','couples','colleagues']],
+ chocolates:[['valentines','justbecause','christmas','getwell','corporate'],['her','friends','kids','colleagues']],
+ hampers:[['christmas','wedding','corporate','anniversary','congrats'],['couples','mom','dad','colleagues']],
+ beauty:[['birthday','mothers','valentines','anniversary'],['her','mom','him','friends']],
+ jewelry:[['anniversary','valentines','wedding','graduation','birthday'],['her','him','couples']],
+ fashion:[['birthday','christmas','graduation'],['her','him','friends']],
+ tech:[['birthday','fathers','graduation','christmas'],['him','dad','friends','colleagues']],
+ custom:[['birthday','anniversary','valentines','mothers','fathers','wedding'],['couples','mom','dad','friends']],
+ plush:[['birthday','valentines','baby','getwell'],['kids','her','couples']],
+ balloons:[['birthday','graduation','congrats','baby'],['kids','friends','her']],
+ food:[['christmas','fathers','justbecause','corporate'],['dad','him','friends','colleagues']],
+ baby:[['baby','congrats'],['kids','mom']],
+ luxury:[['anniversary','wedding','corporate','christmas'],['couples','him','her']],
+ home:[['wedding','christmas','justbecause','corporate'],['couples','mom','colleagues']],
+ experience:[['birthday','anniversary','mothers','fathers','valentines'],['couples','mom','dad','her','him']]
+};
+var BUD=[['u25','Under ₦25,000'],['25-50','₦25,000 to ₦50,000'],['50-100','₦50,000 to ₦100,000'],['100+','₦100,000 and over']];
+var OCC=[['birthday','Birthday'],['anniversary','Anniversary'],['valentines','Valentine\'s Day'],['wedding','Wedding'],['graduation','Graduation'],['baby','Baby Shower'],['mothers','Mother\'s Day'],['fathers','Father\'s Day'],['christmas','Christmas'],['getwell','Get Well Soon'],['congrats','Congratulations'],['justbecause','Just Because'],['corporate','Corporate Gifts']];
+var REC=[['her','Gifts for Her'],['him','Gifts for Him'],['mom','Gifts for Mom'],['dad','Gifts for Dad'],['couples','Gifts for Couples'],['kids','Gifts for Kids'],['friends','Gifts for Friends'],['colleagues','Gifts for Colleagues']];
+var ALL='NG GB US CA AE';
+var BASE=[],P=[];
+function add(id,name,cat,usd,av,fl,desc,was){var d=DEF[cat];BASE.push({id:id,name:name,cat:cat,u:usd,av:(av==='ALL'?ALL:av).split(' '),fl:fl||'',desc:desc,disc:was?Math.round((1-usd/was)*100):0,occ:d[0],rec:d[1]})}
+add(1,'Red Rose Bouquet, 12 stems','flowers',45,'ALL','STE','Twelve long stem roses, hand tied and wrapped by a local florist.');
+add(2,'Preserved Rose in Glass Dome','flowers',68,'ALL','T','A real rose, preserved to last for years under a glass dome.',80);
+add(3,'Luxury Peony Bouquet','flowers',79,'GB US CA AE','L','Full, soft peonies in a seasonal wrap. Arrives in bud, opens in two days.');
+add(4,'Tropical Orchid Plant','flowers',55,'ALL','S','A potted orchid in a ceramic pot with care instructions.');
+add(5,'Chocolate Fudge Cake','cakes',38,'NG GB AE','STE','A rich 8 inch cake from a local bakery, with a name card.');
+add(6,'Red Velvet Celebration Cake','cakes',42,'ALL','S','Cream cheese frosting and gold sprinkles. Serves 10.');
+add(7,'Macaron Tower, 24 pieces','cakes',52,'GB US CA AE','B','Assorted flavors stacked in a pastel tower.');
+add(8,'Belgian Chocolate Box, 16 pieces','chocolates',29,'ALL','SBE','Hand finished pralines in a gold foil box.');
+add(9,'Salted Caramel Truffles','chocolates',22,'ALL','B','Soft caramel truffles dusted with sea salt.');
+add(10,'Champagne Truffle Gift Tin','chocolates',34,'GB US CA AE','BL','Dark chocolate truffles in a keepsake tin.');
+add(11,'Celebration Hamper','hampers',95,'ALL','TX','Sweet and savory treats packed in a woven basket with ribbon.',110);
+add(12,'Tea and Biscuits Hamper','hampers',60,'GB US CA','B','Loose leaf teas, shortbread and honey.');
+add(13,'Wine and Cheese Hamper','hampers',140,'GB US CA','L','A bottle of red, three cheeses, crackers and chutney. Adults only.');
+add(14,'Eau de Parfum for Her, 50ml','beauty',75,'ALL','TE','A floral and amber fragrance in a gift box.');
+add(15,'Skincare Spa Set','beauty',58,'ALL','B','Body butter, bath salts, candle and a silk eye mask.');
+add(16,'Cologne for Him, 100ml','beauty',70,'ALL','','Woody and fresh, in a presentation box.');
+add(17,'Gold Name Necklace','jewelry',48,'ALL','PTE','Your name in gold plated script on an 18 inch chain.');
+add(18,'Silver Promise Ring','jewelry',39,'ALL','P','Sterling silver band, engraved inside with up to 12 characters.');
+add(19,'Classic Rose Gold Watch','jewelry',120,'ALL','L','Stainless steel with a rose gold dial and a mesh strap.',150);
+add(20,'Men\'s Chronograph Watch','jewelry',165,'ALL','L','Water resistant chronograph with a leather strap.');
+add(21,'Silk Scarf','fashion',32,'ALL','','Printed silk scarf in a gift pouch.');
+add(22,'Leather Card Holder with Initials','fashion',28,'ALL','P','Full grain leather, initials embossed in gold.');
+add(23,'Wireless Earbuds','tech',59,'ALL','','Noise reducing earbuds with a charging case.');
+add(24,'Smart Photo Frame','tech',89,'GB US CA AE','','A Wi-Fi frame you can send new photos to.');
+add(25,'Personalized Photo Mug','custom',18,'ALL','PBE','Ceramic mug printed with your photo and message.');
+add(26,'Custom Photo Pillow','custom',26,'ALL','P','Soft cushion printed with your photo on both sides.');
+add(27,'Engraved Wooden Photo Frame','custom',24,'ALL','P','Oak frame engraved with names and a date.');
+add(28,'Custom Star Map Print','custom',35,'ALL','PX','The night sky from a date and place that matters, printed on art paper.');
+add(29,'Teddy Bear, 60 cm','plush',24,'ALL','BE','A soft bear with a satin ribbon.');
+add(30,'Giant Teddy Bear, 120 cm','plush',79,'ALL','T','A very large, very huggable bear.',95);
+add(31,'Birthday Balloon Bouquet','balloons',28,'ALL','SE','Seven helium balloons with weights and ribbon.');
+add(32,'Balloon Arch Party Kit','balloons',85,'GB US CA AE','X','An organic balloon arch in gold and blush, set up by the supplier.');
+add(33,'Coffee Lover\'s Set','food',34,'ALL','B','Two single origin coffees, a mug and biscotti.');
+add(34,'Afternoon Tea for Two','experience',65,'GB','X','A voucher for a sit down afternoon tea at a partner hotel.');
+add(35,'Spa Day Voucher','experience',120,'GB US CA AE','L','A half day spa pass for one with a massage.');
+add(36,'Newborn Baby Gift Set','baby',48,'ALL','B','Muslin blanket, bodysuit and a soft rattle.');
+add(37,'Embroidered Baby Blanket','baby',36,'ALL','P','Cotton blanket embroidered with the baby\'s name.');
+add(38,'Scented Candle Trio','home',32,'ALL','B','Three soy candles in amber, fig and cedar.');
+add(39,'Ceramic Vase Set','home',54,'ALL','','Two hand glazed vases in matching tones.');
+add(40,'Executive Desk Gift Set','home',49,'ALL','','Notebook, pen and leather desk mat for the office.');
+add(41,'Crystal Decanter Set','luxury',180,'GB US CA AE','L','A cut crystal decanter with two glasses in a wooden case.');
+add(42,'Gold Plated Perfume Collection','luxury',210,'ALL','LX','Three fragrances in a lacquered gift case.',240);
+BASE.forEach(function(p){if(p.id===5||p.id===6){p.occ=p.occ.concat(['mothers'])}});
+var COLL=[
+ ['Trending Gifts',function(p){return p.fl.indexOf('T')>-1}],
+ ['Best Sellers',function(p){return p.fl.indexOf('E')>-1}],
+ ['Luxury Gifts',function(p){return p.fl.indexOf('L')>-1||p.cat==='luxury'}],
+ ['Personalized Gifts',function(p){return p.fl.indexOf('P')>-1}],
+ ['Same-Day Delivery',function(p){return p.fl.indexOf('S')>-1&&C[S.to].sd}],
+ ['Gifts Under ₦25,000',function(p){return p.ngn<=25000}],
+ ['Premium Gift Hampers',function(p){return p.cat==='hampers'}],
+ ['Exclusive Collections',function(p){return p.fl.indexOf('X')>-1}]
+];
+var ANN=['Delivering happiness across the world.','Send love internationally with ease.','Special gifts, delivered to their doorstep.'];
+var VARS=[['Standard',1],['Deluxe',1.35],['Premium',1.8]];
+var WRAP=[['none','Standard wrap',0],['premium','Premium wrap with ribbon',3000],['luxury','Luxury keepsake box',6000]];
+var STAGES=['Order placed','Payment confirmed','Order processing','Gift being prepared','Gift dispatched','Out for delivery','Successfully delivered'];
+var THEMES={rose:['#c2446a','#7a1f3d','Rose'],gold:['#b89349','#6b4d17','Champagne'],night:['#2f3a63','#141a35','Midnight']};
+var INTERESTS={'Flowers':['flowers'],'Sweet treats':['cakes','chocolates'],'Beauty':['beauty'],'Jewelry and watches':['jewelry','luxury'],'Tech':['tech'],'Fashion':['fashion'],'Personalized':['custom'],'Home':['home'],'Food and drinks':['food','hampers'],'Experiences':['experience'],'Toys and plush':['plush','balloons','baby']};
+/* ---------- state ---------- */
+function load(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v||d}catch(e){return d}}
+var S=load('sn_state2',{from:'NG',to:'GB',city:'London',cur:'NGN',cart:[],wish:[],dates:[],recips:[],orders:[],user:null});
+['cart','wish','dates','recips','orders'].forEach(function(k){if(!S[k])S[k]=[]});
+function save(){try{localStorage.setItem('sn_state2',JSON.stringify(S))}catch(e){}}
+var F={q:'',occ:'',rec:'',cat:'',budget:'',sort:'feat'};
+var K={method:'std',wrap:'none',theme:'rose',pay:'card',repeat:'none'};
+var BB={box:'classic',items:[]};
+var AT='dates',FD=null,timer=null;
+function $(s,r){return (r||document).querySelector(s)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function money(ngn){var cur=S.cur;if(cur==='NGN')return '\u20A6'+Math.round(ngn).toLocaleString('en-US');var v=ngn/ADM.fx[cur],big=v>=100;return '\u2248 '+new Intl.NumberFormat('en',{style:'currency',currency:cur,minimumFractionDigits:big?0:2,maximumFractionDigits:big?0:2}).format(v)}
+function addDays(n){var d=new Date();d.setDate(d.getDate()+n);return d}
+function fmtD(d){return new Date(d).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}
+function iso(d){var x=new Date(d);return x.getFullYear()+'-'+('0'+(x.getMonth()+1)).slice(-2)+'-'+('0'+x.getDate()).slice(-2)}
+function find(id){return P.filter(function(p){return p.id==id})[0]}
+function toast(m){var t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(function(){t.classList.remove('on')},2600)}
+function opts(list,sel,blank){return (blank?'<option value="">'+blank+'</option>':'')+list.map(function(o){return '<option value="'+o[0]+'"'+(o[0]===sel?' selected':'')+'>'+esc(o[1])+'</option>'}).join('')}
+function countryOpts(sel){return opts(ALLC.map(function(k){return [k,C[k].n]}),sel)}
+function art(p,v){var c=CAT[p.cat],ang=[135,200,60][v%3],id='g'+Math.floor(Math.random()*1e9);
+ var deco=['<circle cx="82" cy="18" r="22" fill="#fff" opacity=".1"/><circle cx="14" cy="88" r="16" fill="#fff" opacity=".08"/>','<path d="M0 70q25-15 50 0t50 0v30H0z" fill="#fff" opacity=".1"/>','<circle cx="50" cy="50" r="44" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="1.5"/><circle cx="50" cy="50" r="36" fill="none" stroke="#e8d3a6" stroke-opacity=".6"/>'][v%3];
+ return '<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" role="img" aria-label="'+esc(p.name)+'"><defs><linearGradient id="'+id+'" gradientTransform="rotate('+ang+' .5 .5)"><stop offset="0" stop-color="'+c.c+'"/><stop offset="1" stop-color="'+c.d+'"/></linearGradient></defs><rect width="100" height="100" fill="url(#'+id+')"/>'+deco+'<g transform="translate(50 52) scale(.78) translate(-50 -50)">'+ICON[c.i].split('__a').join(c.c)+'</g></svg>'}
+function artCat(k){return art({name:CAT[k].n,cat:k},0)}
+function estimate(p,to){var m=methodsFor([itemOf(p)],to,cityFor(to));if(!m.length)return 'Not deliverable';if(m.some(function(x){return x[0]==='same'}))return 'Same day available';var f=m[0];return 'Arrives '+fmtD(addDays(f[2][0]))+' to '+fmtD(addDays(f[2][1]))}
+/* ---------- product list ---------- */
+function bud(b,n){return !b||(b==='u25'&&n<=25000)||(b==='25-50'&&n>25000&&n<=50000)||(b==='50-100'&&n>50000&&n<=100000)||(b==='100+'&&n>100000)}
+function inBudget(p){return bud(F.budget,p.ngn)}
+function filtered(){var q=F.q.trim().toLowerCase();
+ var l=P.filter(function(p){return avail(p,S.to)&&(!F.cat||p.cat===F.cat)&&(!F.occ||p.occ.indexOf(F.occ)>-1)&&(!F.rec||p.rec.indexOf(F.rec)>-1)&&inBudget(p)&&(!q||(p.name+' '+p.desc+' '+CAT[p.cat].n).toLowerCase().indexOf(q)>-1)});
+ if(F.sort==='low')l.sort(function(a,b){return a.ngn-b.ngn});if(F.sort==='high')l.sort(function(a,b){return b.ngn-a.ngn});return l}
+function card(p){var ok=avail(p,S.to),w=S.wish.indexOf(p.id)>-1;
+ var pers=p.fl.indexOf('P')>-1;
+ return '<article class="pc'+(ok?'':' off')+'"><div class="pw"><a class="pimg" href="#product-'+p.id+'" aria-label="'+esc(p.name)+'">'+art(p,0)+'</a>'+(p.was?'<span class="badge">'+Math.round((1-p.ngn/p.was)*100)+'% off</span>':'')+'<button class="heart'+(w?' on':'')+'" data-act="wish" data-id="'+p.id+'" aria-label="Save to wishlist"><svg viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.800-8 11-8 11z"/></svg></button></div>'+
+ '<div class="pi"><span class="meta">'+esc(CAT[p.cat].n)+'</span><h3><a href="#product-'+p.id+'">'+esc(p.name)+'</a></h3><div class="pr">'+money(p.ngn)+(p.was?'<s>'+money(p.was)+'</s>':'')+'</div>'+
+ '<div class="meta '+(ok?'ok':'no')+'">'+(ok?'Delivers to '+esc(C[S.to].n):'Not available in '+esc(C[S.to].n))+'</div><div class="meta">'+esc(estimate(p,S.to))+'</div><div class="meta">No reviews yet</div>'+
+ (pers?'<a class="btn sm" href="#product-'+p.id+'">Customize</a>':'<button class="btn sm" data-act="quick" data-id="'+p.id+'">Add to Cart</button>')+'</div></article>'}
+function cartLine(p,o){o=o||{};var m=o.mult||1;return {k:'k'+Date.now()+Math.floor(Math.random()*1e5),type:'p',pid:p.id,name:p.name,cat:p.cat,ngn:ceilTo(p.ngn*m,ADM.round),costNgn:Math.ceil(p.costNgn*m),supCost:Math.round(p.cost*m*100)/100,cur:p.cur,sup:p.sup,qty:o.qty||1,opt:o.opt||'',text:o.text||'',av:p.av.slice(),sd:p.fl.indexOf('S')>-1,per:p.cat==='flowers'||p.cat==='cakes'}}
+function addCart(it){var ex=S.cart.filter(function(c){return c.type==='p'&&c.pid===it.pid&&c.opt===it.opt&&c.text===it.text})[0];if(ex&&it.type==='p')ex.qty+=it.qty;else S.cart.push(it);save();upd();toast('Added to cart')}
+function upd(){$('#cartCount').textContent=S.cart.reduce(function(n,c){return n+c.qty},0);$('#loginBtn').textContent=S.user?('Hi, '+S.user.name.split(' ')[0]):'Login / Sign Up'}
+if(!C[S.to]||!C[S.to].cities[S.city]){S.to='GB';S.city='London'}
+function reprice(){var cust=(ADM.custom||[]).filter(function(c){return c.ok}).map(function(c){var d=DEF[c.cat];return {id:c.id,name:c.name,cat:c.cat,cost:c.cost,custSup:c.sup,av:c.av,fl:'',desc:c.desc||'Added by a supplier.',disc:0,occ:d[0],rec:d[1]}});
+ P=BASE.concat(cust);P.forEach(function(p){var r=calc(p,S.to);p.sup=r.sup;p.cur=r.cur;p.cost=r.cost;p.costNgn=r.costNgn;p.ngn=r.sell;p.off=r.off;p.was=p.disc?ceilTo(p.ngn*100/(100-p.disc),ADM.round):0})}
+function setTo(to){S.to=to;S.city=Object.keys(C[to].cities)[0];save();reprice()}
+reprice();
+/* ---------- views ---------- */
+var V={};
+function strip(title,fn){var l=P.filter(function(p){return avail(p,S.to)&&fn(p)}).slice(0,8);if(!l.length)return '';return '<section class="sec"><div class="sh"><h2>'+title+'</h2><a href="#shop">View all</a></div><div class="hs">'+l.map(card).join('')+'</div></section>'}
+function gsearch(){return '<form class="gs" id="gs"><h2>Where is your gift going?</h2><p class="sub" style="margin:0">Choose a destination and see only gifts that can be delivered there.</p><div class="gsf">'+
+ '<label class="fld">Sending from<select id="g-from">'+countryOpts(S.from)+'</select></label>'+
+ '<label class="fld">Recipient country<select id="g-to">'+countryOpts(S.to)+'</select></label>'+
+ '<label class="fld">Occasion<select id="g-occ">'+opts(OCC,'','Any occasion')+'</select></label>'+
+ '<label class="fld">Budget<select id="g-bud">'+opts(BUD,'','Any budget')+'</select></label>'+
+ '<button class="btn" data-act="gsearch" type="submit">Show gifts</button></div></form>'}
+V.home=function(){
+ var hero='<section class="hero"><div class="wrap"><div><div class="eyebrow">Gifts without borders</div><h1>Make Someone\'s Day, No Matter Where They Are.</h1><p>From birthdays and anniversaries to surprise celebrations, send thoughtful gifts to the people you love anywhere in the world. Choose a gift, select a destination, and let us deliver happiness.</p><div class="cta"><a class="btn gold" href="#shop">Explore Gifts</a><a class="btn line" href="#send">Send a Gift</a></div></div>'+
+ '<svg viewBox="0 0 400 340" aria-hidden="true"><defs><linearGradient id="hg" x1="0" x2="1"><stop offset="0" stop-color="#e8d3a6"/><stop offset="1" stop-color="#b89349"/></linearGradient></defs><ellipse cx="200" cy="316" rx="150" ry="14" fill="#000" opacity=".25"/><g><ellipse cx="90" cy="90" rx="38" ry="48" fill="#e7a3b7"/><path d="M90 138l-6 60" stroke="#e8d3a6" stroke-width="2"/><ellipse cx="150" cy="60" rx="34" ry="44" fill="#d9bb82"/><path d="M150 104l-2 90" stroke="#e8d3a6" stroke-width="2"/><ellipse cx="320" cy="84" rx="36" ry="46" fill="#f4e7d0"/><path d="M320 130l-10 70" stroke="#e8d3a6" stroke-width="2"/></g><rect x="100" y="190" width="200" height="120" rx="10" fill="#7d2036" stroke="#d9bb82" stroke-width="3"/><rect x="88" y="164" width="224" height="40" rx="10" fill="#8f2a43" stroke="#d9bb82" stroke-width="3"/><rect x="188" y="164" width="24" height="146" fill="url(#hg)"/><path d="M200 164c-44-56-90-12-44 0zM200 164c44-56 90-12 44 0z" fill="none" stroke="url(#hg)" stroke-width="9" stroke-linejoin="round"/><g transform="translate(300 250)"><path d="M0 0c-10-30 14-44 22-26 8-18 32-4 22 26z" fill="#e7a3b7"/><circle cx="22" cy="-30" r="9" fill="#d9bb82"/></g><g transform="translate(60 262)"><circle r="16" fill="#f4e7d0"/><circle cx="-20" cy="8" r="12" fill="#e7a3b7"/><circle cx="18" cy="10" r="12" fill="#d9bb82"/></g></svg></div></section>';
+ var occ='<section class="sec"><div class="sh"><div><h2>Shop by occasion</h2></div><a href="#occasions">See all</a></div><div class="tiles">'+OCC.slice(0,12).map(function(o){return '<a class="tile" href="#shop" data-act="occ" data-id="'+o[0]+'">'+esc(o[1])+'</a>'}).join('')+'</div></section>';
+ var rec='<section class="sec"><div class="sh"><h2>Shop by recipient</h2></div><div class="chips">'+REC.map(function(o){return '<a class="chip" href="#shop" data-act="rec" data-id="'+o[0]+'">'+esc(o[1])+'</a>'}).join('')+'</div></section>';
+ var colls=COLL.map(function(c){return strip(c[0],c[1])}).join('');
+ var feats='<section class="sec"><div class="sh"><div><h2>Gifting, but personal</h2><p class="sub">The things that make Sendelle different.</p></div></div><div class="feat">'+
+ '<a href="#shop" data-act="surprise"><b>Surprise Someone</b><span>Schedule a surprise delivery with a personal message.</span></a>'+
+ '<a href="#cards"><b>Digital Gift Cards</b><span>Send a gift card by email in any supported country.</span></a>'+
+ '<a href="#account" data-act="tab" data-id="wish"><b>Gift Registry</b><span>Save wishlists for birthdays, weddings and baby showers.</span></a>'+
+ '<a href="#shop"><b>Recurring Gifts</b><span>Repeat flowers or hampers monthly or every three months at checkout.</span></a>'+
+ '<a href="#shop"><b>Gift Reveal</b><span>Let the recipient know a surprise is on the way.</span></a>'+
+ '<a href="#build"><b>Build Your Own Gift Box</b><span>Pick items from the same country and pack them together.</span></a></div></section>';
+ var how='<section class="sec band"><div class="sh"><h2>How it works</h2><a href="#how-it-works">Learn more</a></div><div class="steps"><div><b>Choose a gift</b><br><span class="sub">Browse gifts available in your recipient\'s country.</span></div><div><b>Personalize it</b><br><span class="sub">Add a message, wrapping, a photo or a surprise date.</span></div><div><b>We deliver</b><br><span class="sub">A local partner prepares and delivers it. You follow every stage.</span></div></div></section>';
+ return hero+'<div class="wrap">'+gsearch()+occ+rec+colls+'<p class="note">Collections are hand picked while the shop has no sales history. Prices and products are samples.</p>'+feats+how+
+ '<section class="sec"><div class="sh"><h2>Shop by category</h2><a href="#categories">All categories</a></div><div class="tiles">'+Object.keys(CAT).slice(0,8).map(function(k){return '<a class="tile catt" href="#shop" data-act="cat" data-id="'+k+'"><div class="im">'+artCat(k)+'</div><span>'+esc(CAT[k].n)+'</span></a>'}).join('')+'</div></section></div>'};
+V.send=function(){return '<div class="wrap page"><h1>Send a gift</h1><p class="sub">Tell us where it is going and we will show what can be delivered.</p><div style="margin-top:20px">'+gsearch().replace('margin:-26px auto 0','')+'</div><div class="sec band"><div class="steps"><div><b>Pick the destination</b><br><span class="sub">Only gifts from suppliers in that country are shown.</span></div><div><b>Add your details</b><br><span class="sub">Recipient address, delivery date and a message.</span></div><div><b>Track it</b><br><span class="sub">Seven stages from order placed to delivered.</span></div></div></div></div>'};
+V.shop=function(){var l=filtered();
+ var bar='<div class="bar">'+destSel()+'<label class="fld">Occasion<select data-f="occ">'+opts(OCC,F.occ,'All')+'</select></label><label class="fld">Recipient<select data-f="rec">'+opts(REC,F.rec,'Everyone')+'</select></label><label class="fld">Budget<select data-f="budget">'+opts(BUD,F.budget,'Any')+'</select></label><label class="fld">Sort<select data-f="sort">'+opts([['feat','Featured'],['low','Price, low to high'],['high','Price, high to low']],F.sort)+'</select></label><label class="fld">Search<input type="search" data-f="q" value="'+esc(F.q)+'" placeholder="Roses, watch, mug"></label></div>';
+ var chips='<div class="chips"><button class="chip'+(!F.cat?' on':'')+'" data-act="cat" data-id="">All</button>'+Object.keys(CAT).map(function(k){return '<button class="chip'+(F.cat===k?' on':'')+'" data-act="cat" data-id="'+k+'">'+esc(CAT[k].n)+'</button>'}).join('')+'</div>';
+ return '<div class="wrap page"><h1>Shop gifts</h1><p class="sub">Showing '+l.length+' gift'+(l.length===1?'':'s')+' that can be delivered to '+esc(C[S.to].n)+'.</p>'+bar+chips+'<div style="margin-top:18px">'+(l.length?'<div class="pg">'+l.map(card).join('')+'</div>':'<div class="empty">No gifts match these filters for '+esc(C[S.to].n)+'. Clear a filter or try another country.<br><br><button class="btn sm" data-act="clear">Clear filters</button></div>')+'</div></div>'};
+V.categories=function(){return '<div class="wrap page"><h1>Categories</h1><p class="sub">Sixteen ways to say it.</p><div class="tiles" style="margin-top:18px">'+Object.keys(CAT).map(function(k){return '<a class="tile catt" href="#shop" data-act="cat" data-id="'+k+'"><div class="im">'+artCat(k)+'</div><span>'+esc(CAT[k].n)+'</span></a>'}).join('')+'</div></div>'};
+V.occasions=function(){return '<div class="wrap page"><h1>Occasions</h1><p class="sub">Gifts for the moments that matter.</p><div class="tiles" style="margin-top:18px">'+OCC.map(function(o){return '<a class="tile" href="#shop" data-act="occ" data-id="'+o[0]+'">'+esc(o[1])+'</a>'}).join('')+'</div><h2 style="margin:36px 0 12px">By recipient</h2><div class="chips">'+REC.map(function(o){return '<a class="chip" href="#shop" data-act="rec" data-id="'+o[0]+'">'+esc(o[1])+'</a>'}).join('')+'</div></div>'};
+function deliveryOpts(p,to){return methodsFor(p?[itemOf(p)]:[],to,cityFor(to))}
+function cityOpts(to,sel){return Object.keys(C[to].cities).map(function(c){return '<option'+(c===sel?' selected':'')+'>'+esc(c)+'</option>'}).join('')}
+function cityLabel(){return '<label class="fld">City<select data-s="city">'+cityOpts(S.to,S.city)+'</select></label>'}
+function destSel(){return '<label class="fld">Delivering to<select data-s="to">'+countryOpts(S.to)+'</select></label>'+cityLabel()}
+V.product=function(id){var p=find(id);if(!p)return V.notfound();var ok=avail(p,S.to);
+ var th=[0,1,2].map(function(v){return '<button data-act="pv" data-v="'+v+'" class="'+(v===0?'on':'')+'" aria-label="Image '+(v+1)+'">'+art(p,v)+'</button>'}).join('');
+ var vars=VARS.map(function(v,i){return '<option value="'+i+'">'+v[0]+' ('+money(p.ngn*v[1])+')</option>'}).join('');
+ var del=deliveryOpts(p,S.to).map(function(o){return '<div class="kv"><span>'+o[1]+'<br><span class="note">'+(o[0]==='same'?'Order today, delivered today':'Arrives '+fmtD(addDays(o[2][0]))+' to '+fmtD(addDays(o[2][1])))+'</span></span><b>'+money(o[3])+'</b></div>'}).join('');
+ var avl=p.av.map(function(k){return C[k].n}).join(', ');
+ return '<div class="wrap page"><p class="note"><a href="#shop">Shop</a> / '+esc(CAT[p.cat].n)+'</p><div class="pd"><div class="gal"><div class="main" id="pmain">'+art(p,0)+'</div><div class="th">'+th+'</div><p class="note">Illustrations stand in for product photography.</p></div>'+
+ '<div><span class="meta">'+esc(CAT[p.cat].n)+'</span><h1 style="font-size:2.4rem">'+esc(p.name)+'</h1><div class="big">'+money(p.ngn)+(p.was?' <s style="font-size:1rem;color:var(--muted);font-family:var(--body)">'+money(p.was)+'</s>':'')+'</div><p>'+esc(p.desc)+'</p>'+
+ '<div class="box"><h3>Deliver to</h3>'+destSel()+'<p class="'+(ok?'ok':'no')+'" style="margin:10px 0 0;font-weight:700">'+(ok?'Available in '+esc(C[S.to].n):'Not available in '+esc(C[S.to].n)+'. Available in: '+esc(avl))+'</p>'+(ok?'<div style="margin-top:6px">'+del+'</div>':'')+'</div>'+
+ (ok?'<div class="box"><h3>Make it yours</h3><div class="grid2"><label class="fld">Size<select id="pv-var">'+vars+'</select></label><label class="fld">Quantity<input id="pv-qty" type="number" min="1" max="20" value="1"></label></div>'+(p.fl.indexOf('P')>-1?'<label class="fld" style="margin-top:10px">Personalization (name, date or message)<input id="pv-text" maxlength="40" placeholder="e.g. Ada"></label><label class="fld" style="margin-top:10px">Photo (optional)<input type="file" accept="image/*" id="pv-file"></label><p class="note">Photos are attached to the order at checkout once uploads are connected.</p>':'')+'<button class="btn" style="margin-top:14px;width:100%" data-act="padd" data-id="'+p.id+'">Add to Cart</button> <button class="btn line" style="margin-top:8px;width:100%;color:var(--brand)" data-act="wish" data-id="'+p.id+'">'+(S.wish.indexOf(p.id)>-1?'Saved to wishlist':'Save to wishlist')+'</button></div>':'<div class="box"><p>Try another country or browse similar gifts.</p><a class="btn sm" href="#shop">Browse gifts</a></div>')+
+ '<div class="box"><h3>Customer reviews</h3><p class="sub">No reviews yet. Reviews appear here after verified deliveries.</p></div></div></div></div>'};
+function scoreGifts(a){var items=[];P.forEach(function(p){if(!avail(p,a.to))return;
+ if((a.age==='child'||a.age==='teen')&&(p.id===13||p.id===41))return;
+ var s=0,why=[];if(a.who&&p.rec.indexOf(a.who)>-1){s+=3;why.push('suits '+REC.filter(function(r){return r[0]===a.who})[0][1].toLowerCase())}
+ if(a.occ&&p.occ.indexOf(a.occ)>-1){s+=3;why.push('fits the occasion')}
+ var ic=false;a.ints.forEach(function(i){if(INTERESTS[i].indexOf(p.cat)>-1)ic=true});if(ic){s+=3;why.push('matches their interests')}
+ var boost={child:['plush','balloons','baby','cakes','chocolates'],teen:['tech','fashion','custom'],senior:['home','hampers','flowers','experience'],adult:[]}[a.age]||[];if(boost.indexOf(p.cat)>-1){s+=2;why.push('good for their age')}
+ if(a.age==='child'&&['beauty','jewelry','luxury'].indexOf(p.cat)>-1)s-=3;
+ var b=a.budget;if(b){if(bud(b,p.ngn)){s+=2;why.push('within budget')}else s-=2}
+ if(s>2)items.push({p:p,s:s,why:why})});items.sort(function(x,y){return y.s-x.s});return items.slice(0,6)}
+V.finder=function(){FD=FD||{who:'',occ:'',age:'adult',budget:'',to:S.to,ints:[]};FD.to=S.to;var f=FD;
+ var res='';if(f.done){var r=scoreGifts(f);res='<h2 style="margin:30px 0 12px">Our suggestions</h2>'+(r.length?'<div class="pg">'+r.map(function(x){return '<div>'+card(x.p)+'<p class="note" style="margin:6px 4px">Why: '+esc(x.why.join(', '))+'</p></div>'}).join('')+'</div>':'<div class="empty">Nothing matched all of those answers for '+esc(C[f.to].n)+'. Loosen the budget or pick fewer interests.</div>')}
+ return '<div class="wrap page"><h1>Gift finder</h1><p class="sub">Answer a few questions and we will narrow it down.</p><div class="box"><div class="grid2"><label class="fld">Who are you buying for?<select data-fd="who">'+opts(REC,f.who,'Choose')+'</select></label><label class="fld">What is the occasion?<select data-fd="occ">'+opts(OCC,f.occ,'Choose')+'</select></label><label class="fld">Their age range<select data-fd="age">'+opts([['child','Under 13'],['teen','13 to 17'],['adult','18 to 59'],['senior','60 and over']],f.age)+'</select></label><label class="fld">Your budget<select data-fd="budget">'+opts(BUD,f.budget,'Any')+'</select></label><label class="fld">Which country are they in?<select data-fd="to">'+countryOpts(f.to)+'</select></label></div><p class="note" style="margin:14px 0 6px">What do they like?</p><div class="chips">'+Object.keys(INTERESTS).map(function(k){return '<button class="chip'+(f.ints.indexOf(k)>-1?' on':'')+'" data-act="int" data-id="'+k+'">'+k+'</button>'}).join('')+'</div><button class="btn" style="margin-top:16px" data-act="find">Find gifts</button></div>'+res+'</div>'};
+V.build=function(){var BOX={petite:['Petite box',3,12000],classic:['Classic box',5,22000],grand:['Grand box',8,38000]},b=BOX[BB.box];
+ var pool=P.filter(function(p){return p.fl.indexOf('B')>-1&&avail(p,S.to)});BB.items=BB.items.filter(function(i){return pool.some(function(p){return p.id===i})});
+ var sel=BB.items.map(find),sum=sel.reduce(function(n,p){return n+p.ngn},0)+b[2];
+ return '<div class="wrap page"><h1>Build a gift</h1><p class="sub">Choose a box, then fill it with gifts from one country. Only items deliverable to the destination are shown.</p><div class="two"><div><div class="bar">'+destSel()+'</div><div class="chips" style="margin-bottom:14px">'+Object.keys(BOX).map(function(k){return '<button class="chip'+(BB.box===k?' on':'')+'" data-act="box" data-id="'+k+'">'+BOX[k][0]+' (up to '+BOX[k][1]+' items, '+money(BOX[k][2])+')</button>'}).join('')+'</div><div class="pg">'+pool.map(function(p){var on=BB.items.indexOf(p.id)>-1;return '<div class="pc"><div class="pw"><div class="pimg">'+art(p,0)+'</div></div><div class="pi"><h3>'+esc(p.name)+'</h3><div class="pr">'+money(p.ngn)+'</div><button class="btn sm'+(on?'':'')+'" data-act="bpick" data-id="'+p.id+'">'+(on?'Remove from box':'Add to box')+'</button></div></div>'}).join('')+'</div></div>'+
+ '<aside class="box sticky"><h3>Your box</h3><div class="kv"><span>'+b[0]+'</span><b>'+money(b[2])+'</b></div>'+(sel.length?sel.map(function(p){return '<div class="kv"><span>'+esc(p.name)+'</span><span>'+money(p.ngn)+'</span></div>'}).join(''):'<p class="sub">Nothing in the box yet.</p>')+'<div class="tot b"><span>Total</span><span>'+money(sum)+'</span></div><p class="note">'+sel.length+' of '+b[1]+' items</p><button class="btn" style="width:100%" data-act="badd"'+(sel.length?'':' disabled')+'>Add box to cart</button></aside></div></div>'};
+V.cards=function(){var g=K.gc||(K.gc={amt:25000,to:'',email:'',msg:'Happy birthday! Choose something you love.',theme:'rose'}),t=THEMES[g.theme];
+ return '<div class="wrap page"><h1>Digital gift cards</h1><p class="sub">Delivered by email, redeemable on any gift in a supported country.</p><div class="two"><div class="box"><div class="chips">'+[10000,25000,50000,100000].map(function(a){return '<button class="chip'+(g.amt===a?' on':'')+'" data-act="gcamt" data-id="'+a+'">'+money(a)+'</button>'}).join('')+'</div><div class="grid2" style="margin-top:14px"><label class="fld">Recipient name<input id="gc-to" value="'+esc(g.to)+'"></label><label class="fld">Recipient email<input id="gc-email" type="email" value="'+esc(g.email)+'"></label></div><label class="fld" style="margin-top:10px">Message<textarea id="gc-msg" rows="3">'+esc(g.msg)+'</textarea></label><p class="note" style="margin:12px 0 6px">Design</p><div class="chips">'+Object.keys(THEMES).map(function(k){return '<button class="chip'+(g.theme===k?' on':'')+'" data-act="gctheme" data-id="'+k+'">'+THEMES[k][2]+'</button>'}).join('')+'</div><button class="btn" style="margin-top:16px" data-act="gcadd">Add gift card to cart</button></div>'+
+ '<div><div class="gcard" id="gcprev" style="--c1:'+t[0]+';--c2:'+t[1]+'"><b style="letter-spacing:.2em;font-size:.75rem">SENDELLE GIFT CARD</b><div><h3 id="gc-pt">For '+esc(g.to||'someone special')+'</h3><p id="gc-pm">'+esc(g.msg)+'</p></div><div class="big" style="color:#fff" id="gc-pa">'+money(g.amt)+'</div></div></div></div></div>'};
+function payCfg(){return K.pay==='intl'?ADM.xf:ADM.lf}
+function cartTotals(){var sub=S.cart.reduce(function(n,c){return n+c.ngn*c.qty},0);var ms=methodsFor(S.cart,S.to,S.city);var m=ms.filter(function(o){return o[0]===K.method})[0]||ms[0]||null;if(m)K.method=m[0];
+ var wrap=WRAP.filter(function(w){return w[0]===K.wrap})[0][2];var disc=(K.code&&K.code.toUpperCase()==='SENDELLE10')?Math.floor(sub*.1):0;var cards=S.cart.length&&S.cart.every(function(i){return i.type==='card'});if(cards)wrap=0;
+ var fee=(m&&!cards)?m[3]:0,net=sub+fee+wrap-disc,T=m?gross(net,payCfg()):0;
+ return {sub:sub,fee:fee,wrap:wrap,disc:disc,net:net,total:T,pay:T-net,m:m,methods:ms,cards:cards}}
+function unavailable(){return S.cart.filter(function(i){return i.av.indexOf(S.to)<0||methodsFor([i],S.to,S.city).length===0})}
+
+V.cart=function(){if(!S.cart.length)return '<div class="wrap page"><h1>Your cart</h1><div class="empty">Your cart is empty.<br><br><a class="btn sm" href="#shop">Browse gifts</a></div></div>';
+ var bad=unavailable(),t=cartTotals(),blocked=bad.length||!t.m;
+ var lines=S.cart.map(function(i){var no=i.av.indexOf(S.to)<0;return '<div class="cl"><div class="mini">'+art({name:i.name,cat:i.cat},0)+'</div><div><b>'+esc(i.name)+'</b>'+(i.opt?'<div class="note">'+esc(i.opt)+'</div>':'')+(i.text?'<div class="note">Personalization: '+esc(i.text)+'</div>':'')+(i.detail?'<div class="note">'+esc(i.detail)+'</div>':'')+(no?'<div class="no note">Cannot be delivered to '+esc(C[S.to].n)+'. Remove it to continue.</div>':'')+'<div class="qty"><button data-act="qty" data-k="'+i.k+'" data-d="-1" aria-label="Fewer">&minus;</button><span>'+i.qty+'</span><button data-act="qty" data-k="'+i.k+'" data-d="1" aria-label="More">+</button> <button class="link" data-act="rm" data-k="'+i.k+'">Remove</button></div></div><b>'+money(i.ngn*i.qty)+'</b></div>'}).join('');
+ return '<div class="wrap page"><h1>Your cart</h1><div class="two"><div>'+lines+'</div><aside class="box sticky">'+destSel()+'<div class="tot" style="margin-top:12px"><span>Subtotal</span><span>'+money(t.sub)+'</span></div><p class="note">Delivery to '+esc(S.city)+' is added at checkout. You pay in Nigerian Naira (NGN).</p><button class="btn" style="width:100%"'+(blocked?' disabled':'')+' data-act="tocheckout">Checkout</button>'+(bad.length?'<p class="no note">'+bad.length+' item(s) cannot be delivered to '+esc(S.city)+', '+esc(C[S.to].n)+'.</p>':(!t.m?'<p class="no note">These items cannot be delivered together to '+esc(S.city)+'. Change the city or remove an item.</p>':''))+'</aside></div></div>'};
+function naira(n){return '₦'+Math.round(n).toLocaleString('en-US')}
+function sumHtml(){var t=cartTotals();if(!t.m)return '<p class="no">No delivery option is available for these items in '+esc(S.city)+'. Change the city or remove an item.</p>';
+ return S.cart.map(function(i){return '<div class="kv"><span>'+esc(i.name)+' x '+i.qty+'</span><span>'+naira(i.ngn*i.qty)+'</span></div>'}).join('')+
+ '<div class="tot" style="margin-top:8px"><span>Subtotal</span><span>'+naira(t.sub)+'</span></div><div class="tot"><span>Delivery to '+esc(S.city)+' ('+t.m[1].toLowerCase()+')</span><span>'+naira(t.fee)+'</span></div>'+(t.wrap?'<div class="tot"><span>Gift wrapping</span><span>'+naira(t.wrap)+'</span></div>':'')+(t.disc?'<div class="tot"><span>Discount</span><span>&minus;'+naira(t.disc)+'</span></div>':'')+'<div class="tot"><span>Payment processing</span><span>'+naira(t.pay)+'</span></div><div class="tot b"><span>Total to pay (NGN)</span><span>'+naira(t.total)+'</span></div>'+
+ (S.cur!=='NGN'?'<p class="note"><b>You are charged in Nigerian Naira (NGN).</b> '+S.cur+' is shown for reference only: '+money(t.total)+' at today\'s rate. Your bank may convert at its own rate.</p>':'<p class="note">You pay in Nigerian Naira (NGN) through Paystack.</p>')}
+
+V.checkout=function(){if(!S.cart.length)return V.cart();if(!cartTotals().m||unavailable().length)return V.cart();var t=cartTotals(),c=C[S.to],th=THEMES[K.theme];
+ var minD=t.m[0]==='same'?0:t.m[2][0];K.date=K.date&&K.date>=iso(addDays(minD))?K.date:iso(addDays(minD));
+ function inp(id,l,type,ph){return '<label class="fld">'+l+'<input id="'+id+'" data-k="'+id+'" type="'+(type||'text')+'" value="'+esc(K[id]||'')+'" placeholder="'+(ph||'')+'"></label>'}
+ var methods=t.methods.map(function(o){return '<label class="opt"><input type="radio" name="m" data-m="'+o[0]+'"'+(K.method===o[0]?' checked':'')+'><span>'+o[1]+'<br><span class="note">'+(o[0]==='same'?'Delivered today':'Arrives '+fmtD(addDays(o[2][0]))+' to '+fmtD(addDays(o[2][1])))+'</span></span><em>'+money(o[3])+'</em></label>'}).join('');
+ var wraps=WRAP.map(function(w){return '<label class="opt"><input type="radio" name="w" data-w="'+w[0]+'"'+(K.wrap===w[0]?' checked':'')+'><span>'+w[1]+'</span><em>'+(w[2]?money(w[2]):'Free')+'</em></label>'}).join('');
+ var pays=[['card','Paystack: Nigerian card, bank transfer or USSD'],['intl','Paystack: international card (approved cards only)']].map(function(o){return '<label class="opt"><input type="radio" name="pay" data-pay="'+o[0]+'"'+(K.pay===o[0]?' checked':'')+'><span>'+o[1]+'</span></label>'}).join('');
+ return '<div class="wrap page"><h1>Checkout</h1><form id="co" class="two"><div>'+
+ '<div class="box"><h3>Recipient in '+esc(c.n)+'</h3><div class="grid2">'+inp('rname','Recipient full name')+inp('rphone','Recipient phone','tel')+cityLabel()+inp('addr','Full delivery address')+'</div><label class="opt"><input type="checkbox" data-c="save"'+(K.save?' checked':'')+'><span>Save this recipient to my account</span></label></div>'+
+ (t.cards?'':'<div class="box"><h3>Delivery</h3>'+methods+'<label class="fld" style="margin-top:10px">Delivery date<input type="date" id="date" data-k="date" value="'+K.date+'" min="'+iso(addDays(minD))+'"></label><p class="note">Pick a date weeks or months ahead to schedule the gift.</p></div>')+
+ '<div class="box"><h3>Make it personal</h3><label class="fld">Gift message<textarea id="msg" data-k="msg" rows="3" maxlength="300" placeholder="Write something they will keep">'+esc(K.msg||'')+'</textarea></label><p class="note" style="margin:12px 0 6px">Digital greeting card</p><div class="chips">'+Object.keys(THEMES).map(function(k){return '<button type="button" class="chip'+(K.theme===k?' on':'')+'" data-act="cotheme" data-id="'+k+'">'+THEMES[k][2]+'</button>'}).join('')+'</div><div class="gcard" id="coprev" style="--c1:'+th[0]+';--c2:'+th[1]+';margin-top:12px;min-height:130px"><h3>For '+esc(K.rname||'you')+'</h3><p id="coprevm">'+esc(K.msg||'')+'</p><b style="font-size:.8rem">'+(K.anon?'From a secret admirer':'From '+esc((S.user&&S.user.name)||K.sname||'me'))+'</b></div>'+
+ '<div style="margin-top:12px">'+wraps+'</div><label class="opt"><input type="checkbox" data-c="surprise"'+(K.surprise?' checked':'')+'><span>Keep it a surprise. We will not contact the recipient before delivery.</span></label><label class="opt"><input type="checkbox" data-c="reveal"'+(K.reveal?' checked':'')+'><span>Send a gift reveal notification that a surprise is on the way. Add recipient email or phone above.</span></label><label class="opt"><input type="checkbox" data-c="anon"'+(K.anon?' checked':'')+'><span>Send anonymously. Your name is hidden from the recipient, but kept on file for safety.</span></label><label class="fld" style="margin-top:10px">Repeat this gift<select data-c="repeat">'+opts([['none','Just once'],['monthly','Every month'],['quarterly','Every 3 months']],K.repeat)+'</select></label></div>'+
+ '<div class="box"><h3>Your details</h3><div class="grid2">'+inp('sname','Your name',null,(S.user&&S.user.name)||'')+inp('semail','Your email','email')+'</div></div>'+
+ '<div class="box"><h3>Payment</h3>'+pays+'<p class="note">Demo checkout. Nothing is charged. In the live version Paystack takes the payment in NGN, and the order goes to the supplier only after Paystack confirms it.</p></div></div>'+
+ '<aside class="box sticky"><h3>Order summary</h3><div id="sum">'+sumHtml()+'</div><div class="grid2" style="margin-top:10px"><input id="code" data-k="code" placeholder="Discount code" value="'+esc(K.code||'')+'" style="padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--bg)"><button type="button" class="btn sm line" style="color:var(--brand)" data-act="code">Apply</button></div><p class="note">Demo code: SENDELLE10</p><button class="btn" style="width:100%;margin-top:10px" type="submit">Pay with Paystack (demo)</button><p class="no note" id="coerr"></p></aside></form></div>'};
+function stageOf(o){if(o.stage!=null)return o.stage;if(o.supStatus==='rejected')return 1;return Math.min(6,Math.floor((Date.now()-o.t)/30000))}
+function progress(o){var s=stageOf(o);return '<div class="prog" aria-label="Stage '+(s+1)+' of 7">'+STAGES.map(function(x,i){return '<i class="'+(i<=s?'on':'')+'"></i>'}).join('')+'</div><div class="note" style="margin:4px 0 8px">'+STAGES[s]+'</div>'}
+function newOrder(){var t=cartTotals(),no='SND-'+Math.floor(100000+Math.random()*900000);
+ var costI=0,sup=null;S.cart.forEach(function(i){costI+=(i.costNgn||0)*i.qty;if(!sup&&i.sup&&i.sup!=='none')sup=i.sup});
+ var raw=t.cards?0:C[S.to].cities[S.city][t.m[0]],costD=t.cards?0:Math.ceil(conv(raw,C[S.to].dc));
+ var pf=feeOf(t.total,payCfg()),sdef=sup?SUPBY[sup]:null;
+ var o={no:no,t:Date.now(),items:S.cart.map(function(i){return {name:i.name,qty:i.qty,ngn:i.ngn,opt:i.opt,text:i.text}}),total:t.total,itemsNgn:t.sub,delivery:t.fee,wrapFee:t.wrap,disc:t.disc,payFee:pf,costItems:costI,costDelivery:costD,profit:t.total-pf-costI-costD,fx:JSON.parse(JSON.stringify(ADM.fx)),dispCur:S.cur,payer:K.pay==='intl'?'International card':'Nigerian card or transfer',to:S.to,from:S.from,city:S.city,addr:K.addr,rname:K.rname,method:t.m[1],date:K.date,msg:K.msg||'',wrap:K.wrap,surprise:!!K.surprise,reveal:!!K.reveal,anon:!!K.anon,repeat:K.repeat,theme:K.theme,cards:t.cards,supId:sup,supAmt:sdef?Math.round((costI+costD)/ADM.fx[sdef.cur]*100)/100:0,supCur:sdef?sdef.cur:'',supStatus:sup?'submitted':'none'};
+ S.orders.unshift(o);if(K.save&&!S.recips.some(function(r){return r.name===K.rname&&r.addr===K.addr}))S.recips.unshift({name:K.rname,city:S.city,addr:K.addr,to:S.to});S.cart=[];K.msg='';K.code='';save();upd();return o}
+
+V.order=function(no){var o=S.orders.filter(function(x){return x.no===no})[0];if(!o)return V.notfound();
+ return '<div class="wrap page" style="max-width:720px"><h1>Thank you, order placed</h1><p class="sub">Order '+o.no+' for '+esc(o.rname)+' in '+esc(o.city)+', '+esc(C[o.to].n)+'.</p><div class="box"><div class="kv"><span>Tracking number</span><b>'+o.no+'</b></div><div class="kv"><span>Delivery</span><span>'+esc(o.method)+(o.cards?'':', on '+fmtD(o.date))+'</span></div><div class="kv"><span>Total</span><b>'+money2(o)+'</b></div><p class="note">Demo order. No payment was taken. In the live version this order is sent to the supplier automatically once Paystack confirms payment.</p></div><a class="btn" href="#track-'+o.no+'">Track this gift</a> <a class="btn line" style="color:var(--brand)" href="#shop">Keep shopping</a></div>'};
+function money2(o){return naira(o.total)}
+V.track=function(no){var q=no||'';var o=S.orders.filter(function(x){return x.no.toLowerCase()===q.toLowerCase()})[0];
+ var form='<form class="bar" id="tf"><label class="fld">Tracking number<input id="tn" value="'+esc(q)+'" placeholder="SND-123456"></label><button class="btn" type="submit">Track</button></form>';
+ var body='';if(q&&!o)body='<div class="empty">No order found for '+esc(q)+' on this device. Check the number and try again.</div>';
+ else if(!q)body='<div class="empty">Enter a tracking number'+(S.orders.length?', or <a href="#track-'+S.orders[0].no+'">track your latest order</a>':'. Place a demo order to see tracking in action')+'.</div>';
+ else{var idx=stageOf(o);body='<div class="box"><h3>'+o.no+'</h3><p class="sub">'+(o.supId?'Prepared by '+esc(SUPBY[o.supId].n)+'. ':'')+'For '+esc(o.rname)+', '+esc(o.city)+'. '+esc(o.method)+' delivery.</p><ul class="tl">'+STAGES.map(function(s,i){var cls=i<idx?'done':(i===idx?'done now':'');return '<li class="'+cls+'"><i>'+(i<=idx?'&#10003;':'')+'</i><div><b>'+s+'</b><span>'+(i<=idx?(i===0?new Date(o.t).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'}):'Updated'):'Pending')+'</span></div></li>'}).join('')+'</ul>'+(idx===6?'<p class="ok"><b>Delivered.</b> Proof of delivery appears here once a courier or supplier uploads it.</p>':'')+'<p class="note">Stages are updated by the supplier or the admin team. In this demo they also advance on their own every 30 seconds until a supplier takes over.</p><a class="btn sm line" style="color:var(--brand)" href="#contact">Contact support about this order</a></div>'}
+ return '<div class="wrap page" style="max-width:720px"><h1>Track order</h1>'+form+body+'</div>'};
+V.account=function(){
+ var tabs=[['dates','Important dates'],['orders','Orders and tracking'],['wish','Wishlist'],['recips','Saved recipients'],['profile','Profile']];
+ var u=S.user,body='';
+ if(AT==='dates'){var ds=S.dates.map(function(d){var n=nextDate(d.date),days=Math.round((n-new Date(new Date().toDateString()))/864e5);return {d:d,n:n,days:days}}).sort(function(a,b){return a.days-b.days});
+  body='<div class="box"><h3>Add a date</h3><div class="grid2"><label class="fld">Name<input id="d-name" placeholder="Ada"></label><label class="fld">Occasion<select id="d-occ">'+opts(OCC.slice(0,8),'birthday')+'</select></label><label class="fld">Date<input type="date" id="d-date"></label><label class="fld">They live in<select id="d-to">'+countryOpts(S.to)+'</select></label></div><button class="btn sm" style="margin-top:12px" data-act="dadd">Save date</button><p class="note">Reminders by email and WhatsApp start once notifications are connected. For now, dates show here with gift ideas.</p></div>'+(ds.length?ds.map(function(x){return '<div class="box"><div class="kv" style="border:0"><span><b>'+esc(x.d.name)+'</b><br><span class="note">'+esc(OCC.filter(function(o){return o[0]===x.d.occ})[0][1])+', '+fmtD(x.n)+'</span></span><b>'+(x.days===0?'Today':x.days+' days')+'</b></div><button class="btn sm" data-act="dgift" data-id="'+x.d.id+'">Find a gift</button> <button class="link" data-act="ddel" data-id="'+x.d.id+'">Delete</button></div>'}).join(''):'<div class="empty">No dates saved yet.</div>')}
+ if(AT==='orders')body=S.orders.length?S.orders.map(function(o){return '<div class="box"><div class="kv" style="border:0"><span><b>'+o.no+'</b><br><span class="note">'+new Date(o.t).toLocaleDateString('en-GB')+' to '+esc(o.rname)+', '+esc(C[o.to].n)+(o.repeat!=='none'?', repeats '+o.repeat:'')+'</span></span><b>'+money2(o)+'</b></div>'+progress(o)+'<a class="btn sm" href="#track-'+o.no+'">Track</a></div>'}).join(''):'<div class="empty">No orders yet.</div>';
+ if(AT==='wish'){var w=S.wish.map(find).filter(Boolean);body=w.length?'<div class="pg">'+w.map(card).join('')+'</div>':'<div class="empty">Tap the heart on any gift to save it here.</div>'}
+ if(AT==='recips')body=S.recips.length?S.recips.map(function(r,i){return '<div class="box"><b>'+esc(r.name)+'</b><div class="note">'+esc(r.addr)+', '+esc(r.city)+', '+esc(C[r.to].n)+'</div><button class="link" data-act="rdel" data-id="'+i+'">Remove</button></div>'}).join(''):'<div class="empty">Recipients you save at checkout appear here.</div>';
+ if(AT==='profile')body=u?'<div class="box"><div class="kv"><span>Name</span><b>'+esc(u.name)+'</b></div><div class="kv"><span>Email</span><b>'+esc(u.email)+'</b></div><p class="note">Saved on this device only. Secure accounts come with the live version.</p><button class="btn sm line" style="color:var(--brand)" data-act="logout">Log out</button></div>':'<div class="empty">You are not signed in.<br><br><button class="btn sm" data-act="login">Login / Sign Up</button></div>';
+ return '<div class="wrap page"><h1>My account</h1><p class="sub">'+(u?'Welcome back, '+esc(u.name.split(' ')[0])+'.':'Sign in to keep your gifting in one place.')+'</p><div class="tabrow">'+tabs.map(function(t){return '<button class="chip'+(AT===t[0]?' on':'')+'" data-act="tab" data-id="'+t[0]+'">'+t[1]+'</button>'}).join('')+'</div>'+body+'</div>'};
+function nextDate(s){var p=s.split('-'),n=new Date(),d=new Date(n.getFullYear(),+p[1]-1,+p[2]);if(d<new Date(n.toDateString()))d=new Date(n.getFullYear()+1,+p[1]-1,+p[2]);return d}
+var AD='overview',VT='orders',VS='lagos';
+function nIn(path,v,w){return '<input type="number" step="any" data-adm="'+path+'" value="'+(v==null?'':v)+'"'+(w?' style="width:'+w+'px"':'')+'>'}
+function admSet(path,val){var p=path.split('|'),n=val===''?null:+val;
+ if(p[0]==='fx'){if(!(n>0)){toast('Rate must be above zero');render();return}ADM.fx[p[1]]=n}
+ else if(p[0]==='buf')ADM.buf=Math.max(0,n||0);else if(p[0]==='margin')ADM.margin=Math.max(0,n||0);else if(p[0]==='dm')ADM.dm=Math.max(0,n||0);else if(p[0]==='round')ADM.round=Math.max(1,n||100);
+ else if(p[0]==='cat'){if(n==null)delete ADM.cat[p[1]];else ADM.cat[p[1]]=Math.max(0,n)}
+ else if(p[0]==='fee'){ADM[p[1]][p[2]]=Math.max(0,n||0)}
+ else if(p[0]==='dlv'){var ct=C[p[1]].cities[p[2]];if(n==null)delete ct[p[3]];else ct[p[3]]=Math.max(0,n)}
+ else if(p[0]==='vcost'){var k=p[1]+'|'+p[2];ADM.vend[k]=ADM.vend[k]||{};if(!(n>=0)){render();return}ADM.vend[k].cost=n}
+ saveAdm();reprice();render();toast('Saved. Customer prices updated.')}
+function tbl(h,rows){return '<div style="overflow-x:auto"><table class="tbl"><thead><tr>'+h.map(function(x){return '<th>'+x+'</th>'}).join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>'}
+function tabsRow(list,cur,act){return '<div class="tabrow">'+list.map(function(t){return '<button class="chip'+(cur===t[0]?' on':'')+'" data-act="'+act+'" data-id="'+t[0]+'">'+t[1]+'</button>'}).join('')+'</div>'}
+V.admin=function(){var tabs=[['overview','Overview'],['pricing','Pricing and rates'],['delivery','Delivery charges'],['orders','Orders'],['suppliers','Suppliers']],body='';
+ var O=S.orders;
+ if(AD==='overview'){var rev=0,cost=0,fee=0,pro=0;O.forEach(function(o){rev+=o.total;cost+=o.costItems+o.costDelivery;fee+=o.payFee;pro+=o.profit});var byC={};O.forEach(function(o){byC[o.to]=(byC[o.to]||0)+o.total});
+  body='<div class="stats"><div class="box stat"><span class="note">Orders</span><b>'+O.length+'</b></div><div class="box stat"><span class="note">Revenue</span><b>'+naira(rev)+'</b></div><div class="box stat"><span class="note">Supplier costs</span><b>'+naira(cost)+'</b></div><div class="box stat"><span class="note">Payment fees</span><b>'+naira(fee)+'</b></div><div class="box stat"><span class="note">Profit</span><b>'+naira(pro)+'</b></div><div class="box stat"><span class="note">Delivered</span><b>'+O.filter(function(o){return stageOf(o)===6}).length+'</b></div></div>'+
+   '<div class="box"><h3>Sales by destination</h3>'+(O.length?Object.keys(byC).map(function(k){return '<div class="kv"><span>'+C[k].n+'</span><b>'+naira(byC[k])+'</b></div>'}).join(''):'<p class="sub">No orders on this device yet. Place a demo order to see figures.</p>')+'</div><p class="note">Figures come from orders placed in this browser. The live version reads the database.</p>'}
+ if(AD==='pricing'){var cs=['USD','GBP','EUR','CAD','AED'];
+  body='<div class="box"><h3>Exchange rates</h3><p class="sub">Naira per 1 unit of the supplier currency. Changes apply to new quotes. Orders keep the rate they were placed at.</p><div class="grid2">'+cs.map(function(c){return '<label class="fld">&#8358; per 1 '+c+nIn('fx|'+c,ADM.fx[c])+'</label>'}).join('')+'<label class="fld">Safety buffer on every conversion (%)'+nIn('buf',ADM.buf)+'</label></div></div>'+
+  '<div class="box"><h3>Profit margins</h3><div class="grid2"><label class="fld">Default margin on supplier cost (%)'+nIn('margin',ADM.margin)+'</label><label class="fld">Margin on delivery cost (%)'+nIn('dm',ADM.dm)+'</label><label class="fld">Round prices up to nearest &#8358;'+nIn('round',ADM.round)+'</label></div><p class="note" style="margin-top:12px">Category margins. Leave blank to use the default.</p><div class="grid2">'+Object.keys(CAT).map(function(k){return '<label class="fld">'+esc(CAT[k].n)+nIn('cat|'+k,ADM.cat[k])+'</label>'}).join('')+'</div></div>'+
+  '<div class="box"><h3>Payment processing fees (Paystack)</h3><p class="sub">Added on top so you still receive the full price. Confirm current rates with Paystack.</p>'+[['lf','Nigerian cards and transfers'],['xf','International cards']].map(function(g){return '<p><b>'+g[1]+'</b></p><div class="grid2"><label class="fld">Percent (%)'+nIn('fee|'+g[0]+'|pct',ADM[g[0]].pct)+'</label><label class="fld">Flat fee (&#8358;)'+nIn('fee|'+g[0]+'|flat',ADM[g[0]].flat)+'</label><label class="fld">Flat fee applies from (&#8358;)'+nIn('fee|'+g[0]+'|waive',ADM[g[0]].waive)+'</label><label class="fld">Fee cap (&#8358;)'+nIn('fee|'+g[0]+'|cap',ADM[g[0]].cap)+'</label></div>'}).join('')+'</div>'+
+  '<div class="box"><h3>Live price check</h3><p class="sub">Destination: '+esc(C[S.to].n)+'. Change it in the shop.</p>'+tbl(['Product','Supplier','Cost','Cost in &#8358;','Margin','Customer price'],P.filter(function(p){return !p.off}).slice(0,8).map(function(p){return '<tr><td>'+esc(p.name)+'</td><td>'+esc(SUPBY[p.sup].n)+'</td><td>'+p.cur+' '+p.cost.toLocaleString('en-US')+'</td><td>'+naira(p.costNgn)+'</td><td>'+pmargin(p)+'%</td><td><b>'+naira(p.ngn)+'</b></td></tr>'}))+'</div><button class="btn sm line" style="color:var(--brand)" data-act="admreset">Reset all settings</button>'}
+ if(AD==='delivery'){body='<p class="sub">Costs are what the delivery partner charges, in the destination currency. Leave a method blank if it is not offered in that city: customers will not see gifts that need it. Customer price adds the delivery margin.</p>'+ALLC.map(function(k){var cur=C[k].dc;return '<div class="box"><h3>'+C[k].n+' ('+cur+')</h3>'+tbl(['City','Standard','Express','Same day','Customer price &#8358; (std / exp / same)'],Object.keys(C[k].cities).map(function(cn){var ct=C[k].cities[cn];return '<tr><td>'+esc(cn)+'</td>'+['std','exp','same'].map(function(m){return '<td>'+nIn('dlv|'+k+'|'+cn+'|'+m,ct[m],80)+'</td>'}).join('')+'<td>'+['std','exp','same'].map(function(m){return ct[m]!=null&&ct[m]!==''?naira(dprice(ct[m],k)):'n/a'}).join(' / ')+'</td></tr>'}))+'</div>'}).join('')}
+ if(AD==='orders')body=O.length?O.map(function(o){var s=stageOf(o);return '<div class="box"><div class="kv" style="border:0"><span><b>'+o.no+'</b> to '+esc(o.rname)+', '+esc(o.city)+', '+esc(C[o.to].n)+'<br><span class="note">'+esc(o.payer)+'. Supplier: '+(o.supId?esc(SUPBY[o.supId].n)+' ('+o.supStatus+')':'none (gift card)')+'. Stage: '+STAGES[s]+'</span></span><b>'+naira(o.total)+'</b></div>'+
+  '<div class="kv"><span>Items</span><span>'+naira(o.itemsNgn)+'</span></div><div class="kv"><span>Delivery charged</span><span>'+naira(o.delivery)+'</span></div><div class="kv"><span>Supplier cost (items + delivery)</span><span>'+naira(o.costItems+o.costDelivery)+'</span></div><div class="kv"><span>Payment fee</span><span>'+naira(o.payFee)+'</span></div><div class="kv"><span><b>Profit</b></span><b>'+naira(o.profit)+'</b></div>'+(o.supId?'<div class="kv"><span>Owed to supplier</span><span>'+o.supCur+' '+o.supAmt.toLocaleString('en-US')+'</span></div>':'')+
+  (o.supStatus==='rejected'?'<p class="no"><b>Rejected by supplier.</b> Needs reassignment or a refund.</p>':'')+(s<6?'<button class="btn sm" data-act="vstage" data-no="'+o.no+'" data-s="'+(s+1)+'">Mark: '+STAGES[s+1]+'</button>':'')+' <a class="btn sm line" style="color:var(--brand)" href="#track-'+o.no+'">Customer view</a></div>'}).join(''):'<div class="empty">No orders yet.</div>';
+ if(AD==='suppliers'){body=SUP.map(function(s){var mine=O.filter(function(o){return o.supId===s.id}),owed=mine.filter(function(o){return stageOf(o)===6}).reduce(function(n,o){return n+o.supAmt},0),open=mine.filter(function(o){return stageOf(o)<6}).reduce(function(n,o){return n+o.supAmt},0);return '<div class="box"><div class="kv" style="border:0"><span><b>'+esc(s.n)+'</b><br><span class="note">'+C[s.c].n+'. Paid in '+s.cur+'. '+esc(s.pay)+'</span></span><span class="ok"><b>Approved</b></span></div><div class="kv"><span>Payable now (delivered)</span><b>'+s.cur+' '+owed.toLocaleString('en-US')+'</b></div><div class="kv"><span>In progress</span><span>'+s.cur+' '+open.toLocaleString('en-US')+'</span></div></div>'}).join('')+
+  '<h2 style="margin:24px 0 10px">Products waiting for approval</h2>'+((ADM.custom||[]).filter(function(c){return !c.ok}).map(function(c){return '<div class="box"><b>'+esc(c.name)+'</b> from '+esc(SUPBY[c.sup].n)+'<br><span class="note">Cost '+SUPBY[c.sup].cur+' '+c.cost+'. Ships to '+c.av.map(function(k){return C[k].n}).join(', ')+'</span><br><button class="btn sm" style="margin-top:8px" data-act="approve" data-id="'+c.id+'">Approve and publish</button></div>'}).join('')||'<div class="empty">Nothing waiting. Vendors submit products from the vendor dashboard.</div>')}
+ return '<div class="wrap page"><h1>Admin dashboard</h1><p class="sub">Demo. Controls that change prices, delivery and approvals. In the live version only signed-in admins with two-factor see this.</p>'+tabsRow(tabs,AD,'adtab')+body+'</div>'};
+V.vendor=function(){var s=SUPBY[VS],tabs=[['orders','Orders'],['products','Products and prices'],['add','Add a product'],['earn','Earnings']],body='',mine=S.orders.filter(function(o){return o.supId===VS});
+ if(VT==='orders')body=mine.length?mine.map(function(o){var st=stageOf(o);return '<div class="box"><div class="kv" style="border:0"><span><b>'+o.no+'</b><br><span class="note">'+o.items.map(function(i){return esc(i.name)+' x '+i.qty+(i.text?' ('+esc(i.text)+')':'')}).join(', ')+'</span></span><b>'+s.cur+' '+o.supAmt.toLocaleString('en-US')+'</b></div><div class="note">Deliver to '+esc(o.rname)+', '+esc(o.addr)+', '+esc(o.city)+'. '+esc(o.method)+' on '+fmtD(o.date)+'.'+(o.msg?' Message: '+esc(o.msg):'')+(o.anon?' Anonymous gift.':'')+(o.surprise?' Surprise: do not call ahead.':'')+(o.wrap!=='none'?' Wrap: '+o.wrap+'.':'')+'</div>'+
+  (o.supStatus==='submitted'?'<div style="margin-top:8px"><button class="btn sm" data-act="vaccept" data-no="'+o.no+'">Accept</button> <button class="btn sm line" style="color:var(--brand)" data-act="vreject" data-no="'+o.no+'">Reject</button></div>':o.supStatus==='rejected'?'<p class="no">You rejected this order.</p>':(st<6?'<div style="margin-top:8px">'+(st+1===6?'<input id="proof-'+o.no+'" placeholder="Proof of delivery note or photo link" style="padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);width:min(320px,100%);margin-right:6px">':'')+'<button class="btn sm" data-act="vstage" data-no="'+o.no+'" data-s="'+(Math.max(st,2)+1)+'">Mark: '+STAGES[Math.max(st,2)+1]+'</button></div>':'<p class="ok"><b>Delivered.</b>'+(o.proof?' Proof: '+esc(o.proof):'')+'</p>'))+'</div>'}).join(''):'<div class="empty">No orders for '+esc(s.n)+' yet. Orders arrive here automatically after payment is verified.</div>';
+ if(VT==='products')body='<p class="sub">Your cost is in '+s.cur+'. Change it and the customer price in naira updates using the admin rate and margin. Switch off an item when it is out of stock and customers stop seeing it.</p>'+tbl(['Product','Your cost ('+s.cur+')','Customer price','In stock'],P.filter(function(p){return p.av.indexOf(s.c)>-1&&!p.custSup}).map(function(p){var r=calc(p,s.c);return '<tr><td>'+esc(p.name)+'</td><td>'+nIn('vcost|'+p.id+'|'+s.c,r.cost,90)+'</td><td>'+naira(r.sell)+'</td><td><input type="checkbox" data-vstock="'+p.id+'|'+s.c+'"'+(r.off?'':' checked')+' aria-label="In stock"></td></tr>'}));
+ if(VT==='add')body='<form class="box" id="vpf"><div class="grid2"><label class="fld">Product name<input id="vp-n" required></label><label class="fld">Category<select id="vp-c">'+opts(Object.keys(CAT).map(function(k){return [k,CAT[k].n]}),'flowers')+'</select></label><label class="fld">Your cost ('+s.cur+')<input id="vp-p" type="number" min="1" step="any" required></label><label class="fld">Description<input id="vp-d"></label></div><p class="note" style="margin:12px 0 6px">Countries you can deliver this to</p><div class="chips">'+ALLC.map(function(k){return '<label class="chip"><input type="checkbox" class="vp-a" value="'+k+'"'+(k===s.c?' checked':'')+'> '+C[k].n+'</label>'}).join('')+'</div><button class="btn" style="margin-top:14px">Submit for approval</button><p class="note">Products appear to customers only after an admin approves them.</p></form>';
+ if(VT==='earn'){var del=mine.filter(function(o){return stageOf(o)===6}),op=mine.filter(function(o){return stageOf(o)<6&&o.supStatus!=='rejected'});body='<div class="stats"><div class="box stat"><span class="note">Ready for payout</span><b>'+s.cur+' '+del.reduce(function(n,o){return n+o.supAmt},0).toLocaleString('en-US')+'</b></div><div class="box stat"><span class="note">In progress</span><b>'+s.cur+' '+op.reduce(function(n,o){return n+o.supAmt},0).toLocaleString('en-US')+'</b></div></div><div class="box"><h3>How you are paid</h3><p>'+esc(s.pay)+'. Payouts are created once an order is marked delivered.</p></div>'}
+ return '<div class="wrap page"><h1>Vendor dashboard</h1><div class="bar"><label class="fld">Viewing as<select data-vs="1">'+opts(SUP.map(function(x){return [x.id,x.n]}),VS)+'</select></label></div><p class="sub">Demo of the supplier view. In the live version vendors sign in to their own account.</p>'+tabsRow(tabs,VT,'vtab')+body+'</div>'};
+V.about=function(){return '<div class="wrap page" style="max-width:760px"><h1>About Sendelle</h1><p>Sendelle exists so a person in Lagos can send a birthday gift to someone in London without stress. We work with local florists, bakers and gift shops in each country, so gifts are made and delivered nearby instead of crossing a border.</p><p>That is also why you only see gifts that can actually be delivered to the country you choose.</p><div class="box"><h3>Where we deliver</h3>'+ALLC.map(function(k){return '<div class="kv"><span>'+C[k].n+'</span><span class="note">'+(C[k].sd?'Standard, express, same day':'Standard, express')+'</span></div>'}).join('')+'<p class="note">More countries are added as local partners join.</p></div></div>'};
+V['how-it-works']=function(){return '<div class="wrap page"><h1>How it works</h1><div class="steps" style="margin-top:18px"><div><b>1. Choose the destination</b><br><span class="sub">Pick the recipient country. The shop shows only gifts from suppliers there.</span></div><div><b>2. Choose and personalize</b><br><span class="sub">Add a message, a greeting card, premium wrapping or a surprise date.</span></div><div><b>3. Check out in your currency</b><br><span class="sub">See delivery cost and dates before you pay.</span></div><div><b>4. A local partner delivers</b><br><span class="sub">Follow seven stages from order placed to delivered.</span></div></div><p style="margin-top:24px"><a class="btn" href="#send">Send a gift</a></p></div>'};
+V.faq=function(){var q=[['Which countries can I send to?','Nigeria, the United Kingdom, the United States, Canada and the United Arab Emirates. More are added as local partners join.'],['Why can\'t I see every gift?','Each gift is supplied by a local partner in specific countries. We hide gifts that cannot be delivered to the country you choose.'],['Can I send a gift anonymously?','Yes. Your name is hidden from the recipient. We keep it on file for safety.'],['Can I schedule a gift weeks ahead?','Yes. Pick a delivery date at checkout. Recurring gifts can repeat monthly or every three months.'],['How do I track my gift?','Use the tracking number from your confirmation on the Track Order page.'],['Is this store live?','No. This is a prototype with sample products and a demo checkout. Nothing is charged or shipped.']];
+ return '<div class="wrap page" style="max-width:760px"><h1>FAQs</h1>'+q.map(function(x){return '<details><summary>'+x[0]+'</summary><p>'+x[1]+'</p></details>'}).join('')+'</div>'};
+V.contact=function(){return '<div class="wrap page" style="max-width:640px"><h1>Contact</h1><p class="sub">Tell us what happened and include your tracking number if you have one.</p><form class="box" id="cf"><label class="fld">Your name<input required></label><label class="fld" style="margin-top:10px">Email<input type="email" required></label><label class="fld" style="margin-top:10px">Topic<select>'+opts([['q','Question'],['o','Order complaint'],['r','Refund or replacement'],['d','Delivery issue']],'q')+'</select></label><label class="fld" style="margin-top:10px">Message<textarea rows="4" required></textarea></label><button class="btn" style="margin-top:14px">Send message</button></form><p class="note">Demo form. Messages are not sent yet. Live chat and WhatsApp support connect in the live version.</p></div>'};
+V.vendors=function(){return '<div class="wrap page" style="max-width:720px"><h1>Sell on Sendelle</h1><p>Florists, bakers and gift shops can list products for their own country, set prices and stock, and fulfil orders locally. Every vendor is reviewed and approved before products go live.</p><form class="box" id="vf"><div class="grid2"><label class="fld">Business name<input required></label><label class="fld">Country<select>'+countryOpts('NG')+'</select></label><label class="fld">City<input required></label><label class="fld">Email<input type="email" required></label></div><label class="fld" style="margin-top:10px">What do you sell?<textarea rows="3" required></textarea></label><button class="btn" style="margin-top:14px">Apply to sell</button></form><p class="note">Demo form. The vendor dashboard is planned for the next phase.</p></div>'};
+V.notfound=function(){return '<div class="wrap page"><h1>Page not found</h1><p><a href="#home">Back home</a></p></div>'};
+/* ---------- router ---------- */
+var NAV=[['home','Home'],['shop','Shop Gifts'],['categories','Categories'],['send','Send a Gift'],['track','Track Order'],['how-it-works','How It Works'],['about','About Us'],['contact','Contact']];
+function render(){clearInterval(timer);var h=(location.hash||'#home').slice(1)||'home',name=h,arg='';
+ var m=h.match(/^(product|order|track)-(.+)$/);if(m){name=m[1]==='track'?'track':m[1];arg=m[2]}
+ var fn=V[name]||V.notfound;$('#view').innerHTML=fn(arg);
+ var key=name==='product'?'shop':name;
+ $('#nav').innerHTML=NAV.map(function(n){return '<a href="#'+n[0]+'"'+(n[0]===key?' class="on" aria-current="page"':'')+'>'+n[1]+'</a>'}).join('');
+ $('#tabs').innerHTML=[['home','Home'],['shop','Shop'],['finder','Finder'],['track','Track'],['cart','Cart']].map(function(n){return '<a href="#'+n[0]+'"'+(n[0]===key?' class="on"':'')+'>'+n[1]+'</a>'}).join('');
+ document.title=name==='product'&&find(arg)?find(arg).name+' | Sendelle':'Sendelle Gifts Without Borders';
+ if(name==='track'&&arg)timer=setInterval(function(){if(!document.hidden)$('#view').innerHTML=V.track(arg)},5000);
+ upd()}
+window.addEventListener('hashchange',function(){render();window.scrollTo(0,0)});
+/* ---------- actions ---------- */
+var ACT={
+ wish:function(t){var id=+t.dataset.id,i=S.wish.indexOf(id);if(i>-1)S.wish.splice(i,1);else S.wish.push(id);save();render()},
+ quick:function(t){addCart(cartLine(find(t.dataset.id)))},
+ padd:function(t){var p=find(t.dataset.id),v=VARS[+$('#pv-var').value],tx=$('#pv-text');addCart(cartLine(p,{mult:v[1],opt:v[0],qty:Math.max(1,+$('#pv-qty').value||1),text:tx?tx.value.trim():''}))},
+ pv:function(t){$('#pmain').innerHTML=art(find(location.hash.split('-')[1]),+t.dataset.v);document.querySelectorAll('.th button').forEach(function(b){b.classList.toggle('on',b===t)})},
+ occ:function(t){F={q:'',occ:t.dataset.id,rec:'',cat:'',budget:'',sort:'feat'}},
+ rec:function(t){F={q:'',occ:'',rec:t.dataset.id,cat:'',budget:'',sort:'feat'}},
+ cat:function(t){F.cat=t.dataset.id;if(location.hash==='#shop')render();else location.hash='#shop'},
+ clear:function(){F={q:'',occ:'',rec:'',cat:'',budget:'',sort:'feat'};render()},
+ surprise:function(){F={q:'',occ:'',rec:'',cat:'',budget:'',sort:'feat'}},
+ gsearch:function(e){S.from=$('#g-from').value;setTo($('#g-to').value);F={q:'',occ:$('#g-occ').value,rec:'',cat:'',budget:$('#g-bud').value,sort:'feat'};save();location.hash='#shop'},
+ qty:function(t){var i=S.cart.filter(function(c){return c.k===t.dataset.k})[0];i.qty=Math.max(1,Math.min(20,i.qty+ +t.dataset.d));save();render()},
+ rm:function(t){S.cart=S.cart.filter(function(c){return c.k!==t.dataset.k});save();render()},
+ tocheckout:function(){if(unavailable().length||!cartTotals().m)return;location.hash='#checkout'},
+ cotheme:function(t){K.theme=t.dataset.id;var x=THEMES[K.theme];var p=$('#coprev');p.style.setProperty('--c1',x[0]);p.style.setProperty('--c2',x[1]);document.querySelectorAll('[data-act="cotheme"]').forEach(function(b){b.classList.toggle('on',b===t)})},
+ code:function(){var el=$('#code');K.code=el.value.trim();if(K.code&&K.code.toUpperCase()!=='SENDELLE10')toast('That code is not valid');else if(K.code)toast('Discount applied');$('#sum').innerHTML=sumHtml()},
+ int:function(t){var i=FD.ints.indexOf(t.dataset.id);if(i>-1)FD.ints.splice(i,1);else FD.ints.push(t.dataset.id);render()},
+ find:function(){FD.done=true;render()},
+ box:function(t){BB.box=t.dataset.id;render()},
+ bpick:function(t){var id=+t.dataset.id,cap={petite:3,classic:5,grand:8}[BB.box],i=BB.items.indexOf(id);if(i>-1)BB.items.splice(i,1);else{if(BB.items.length>=cap){toast('This box holds '+cap+' items');return}BB.items.push(id)}render()},
+ badd:function(){var BOX={petite:['Petite box',12000],classic:['Classic box',22000],grand:['Grand box',38000]},b=BOX[BB.box],sel=BB.items.map(find);var av=ALLC.filter(function(k){return sel.every(function(p){return avail(p,k)})});
+  S.cart.push({k:'k'+Date.now(),type:'bundle',costNgn:sel.reduce(function(n,p){return n+p.costNgn},0),sup:sel[0].sup,name:'Custom gift box, '+b[0].toLowerCase(),cat:'hampers',ngn:sel.reduce(function(n,p){return n+p.ngn},0)+b[1],qty:1,detail:sel.map(function(p){return p.name}).join(', '),av:av,sd:sel.every(function(p){return p.fl.indexOf('S')>-1})});BB.items=[];save();upd();toast('Gift box added');render()},
+ gcamt:function(t){K.gc.amt=+t.dataset.id;gcsync();V_refresh()},
+ gctheme:function(t){K.gc.theme=t.dataset.id;V_refresh()},
+ gcadd:function(){gcsync();var g=K.gc;if(!g.email){toast('Add the recipient email');return}S.cart.push({k:'k'+Date.now(),type:'card',costNgn:g.amt,sup:'none',name:'Gift card for '+(g.to||g.email),cat:'experience',ngn:g.amt,qty:1,detail:'Sent to '+g.email,av:ALLC.slice(),sd:false});save();upd();toast('Gift card added');location.hash='#cart'},
+ login:function(){var d=$('#dlg');d.innerHTML='<form id="lf"><h2 style="font-size:1.8rem;margin-bottom:10px">Login / Sign Up</h2><label class="fld">Name<input id="l-name" required></label><label class="fld" style="margin-top:10px">Email<input id="l-email" type="email" required></label><p class="note">Demo sign in. Details stay on this device only.</p><div style="display:flex;gap:8px;margin-top:10px"><button class="btn">Continue</button><button type="button" class="btn line" style="color:var(--brand)" data-act="closedlg">Cancel</button></div></form>';d.showModal()},
+ closedlg:function(){$('#dlg').close()},
+ logout:function(){S.user=null;save();render()},
+ tab:function(t){AT=t.dataset.id;if(location.hash==='#account')render()},
+ dadd:function(){var n=$('#d-name').value.trim(),d=$('#d-date').value;if(!n||!d){toast('Add a name and a date');return}S.dates.push({id:Date.now(),name:n,occ:$('#d-occ').value,date:d.slice(5).length?('2000-'+d.slice(5)):d,to:$('#d-to').value});save();render()},
+ dgift:function(t){var d=S.dates.filter(function(x){return x.id==t.dataset.id})[0];setTo(d.to);F={q:'',occ:d.occ,rec:'',cat:'',budget:'',sort:'feat'};save();location.hash='#shop'},
+ ddel:function(t){S.dates=S.dates.filter(function(x){return x.id!=t.dataset.id});save();render()},
+ rdel:function(t){S.recips.splice(+t.dataset.id,1);save();render()}
+};
+ACT.adtab=function(t){AD=t.dataset.id;render()};
+ACT.vtab=function(t){VT=t.dataset.id;render()};
+ACT.admreset=function(){try{localStorage.removeItem('sn_admin2')}catch(e){}location.reload()};
+ACT.approve=function(t){var c=ADM.custom.filter(function(x){return x.id==t.dataset.id})[0];c.ok=true;saveAdm();reprice();toast('Published to the shop');render()};
+function ordr(no){return S.orders.filter(function(o){return o.no===no})[0]}
+ACT.vaccept=function(t){var o=ordr(t.dataset.no);o.supStatus='accepted';o.stage=Math.max(stageOf(o),2);save();render()};
+ACT.vreject=function(t){var o=ordr(t.dataset.no);o.supStatus='rejected';o.stage=1;save();render()};
+ACT.vstage=function(t){var o=ordr(t.dataset.no),n=+t.dataset.s;if(o.supStatus==='submitted')o.supStatus='accepted';if(n===6){var pe=$('#proof-'+o.no);if(pe&&pe.value.trim())o.proof=pe.value.trim()}o.stage=n;save();render()};
+function gcsync(){var a=$('#gc-to');if(a){K.gc.to=a.value;K.gc.email=$('#gc-email').value;K.gc.msg=$('#gc-msg').value}}
+function V_refresh(){gcsync();render()}
+document.addEventListener('click',function(e){var t=e.target.closest('[data-act]');if(!t)return;var a=t.dataset.act;if(a==='gsearch')return;
+ e.stopPropagation();if(ACT[a])ACT[a](t,e)});
+document.addEventListener('submit',function(e){var f=e.target;e.preventDefault();
+ if(f.id==='gs'){ACT.gsearch();return}
+ if(f.id==='lf'){S.user={name:$('#l-name').value.trim(),email:$('#l-email').value.trim()};save();$('#dlg').close();upd();render();toast('Signed in');return}
+ if(f.id==='tf'){location.hash='#track-'+$('#tn').value.trim();return}
+ if(f.id==='vpf'){var av=[].slice.call(document.querySelectorAll('.vp-a')).filter(function(x){return x.checked}).map(function(x){return x.value});if(!av.length){toast('Pick at least one country');return}ADM.custom.push({id:2000+ADM.custom.length+1,name:$('#vp-n').value.trim(),cat:$('#vp-c').value,cost:+$('#vp-p').value,sup:VS,av:av,desc:$('#vp-d').value.trim(),ok:false});saveAdm();toast('Submitted. An admin must approve it before customers see it.');f.reset();return}
+ if(f.id==='cf'||f.id==='vf'){toast('Demo form: nothing was sent');f.reset();return}
+ if(f.id==='co'){var need=['rname','addr','semail'];var miss=need.filter(function(k){return !(K[k]||'').trim()});
+  if(miss.length){$('#coerr').textContent='Please fill in: '+miss.map(function(k){return {rname:'recipient name',city:'city',addr:'delivery address',semail:'your email'}[k]}).join(', ')+'.';return}
+  if(unavailable().length){$('#coerr').textContent='Some items cannot be delivered to '+C[S.to].n+'. Remove them in your cart.';return}
+  var o=newOrder();location.hash='#order-'+o.no}});
+document.addEventListener('change',function(e){var t=e.target;
+ if(t.dataset.adm){admSet(t.dataset.adm,t.value);return}
+ if(t.dataset.vstock){var vk=t.dataset.vstock;ADM.vend[vk]=ADM.vend[vk]||{};ADM.vend[vk].off=!t.checked;saveAdm();reprice();toast(t.checked?'Back in stock':'Marked out of stock: hidden from customers');return}
+ if(t.dataset.vs){VS=t.value;render();return}
+ if(t.dataset.s==='to'){setTo(t.value);render();return}
+ if(t.dataset.s){S[t.dataset.s]=t.value;save();reprice();render();return}
+ if(t.dataset.f){F[t.dataset.f]=t.value;render();return}
+ if(t.dataset.fd==='to'){FD.to=t.value;setTo(t.value);render();return}
+ if(t.dataset.fd){FD[t.dataset.fd]=t.value;return}
+ if(t.dataset.m){K.method=t.dataset.m;$('#sum').innerHTML=sumHtml();return}
+ if(t.dataset.w){K.wrap=t.dataset.w;$('#sum').innerHTML=sumHtml();return}
+ if(t.dataset.pay){K.pay=t.dataset.pay;$('#sum').innerHTML=sumHtml();return}
+ if(t.dataset.c){var c=t.dataset.c;if(c==='repeat')K.repeat=t.value;else K[c]=t.checked;if(c==='anon')render();return}});
+document.addEventListener('input',function(e){var t=e.target;
+ if(t.dataset.f==='q'){F.q=t.value;var pos=t.selectionStart;render();var n=$('[data-f="q"]');if(n){n.focus();n.setSelectionRange(pos,pos)}return}
+ if(t.dataset.k){K[t.dataset.k]=t.value;if(t.dataset.k==='msg'){var m=$('#coprevm');if(m)m.textContent=t.value}return}
+ if(t.id==='gc-to'||t.id==='gc-msg'){gcsync();$('#gc-pt').textContent='For '+(K.gc.to||'someone special');$('#gc-pm').textContent=K.gc.msg}});
+/* ---------- boot ---------- */
+$('#curSel').innerHTML=opts(CURS.map(function(k){return [k,k==='NGN'?'\u20A6 NGN':k]}),S.cur);
+var ai=0;function tick(){$('#ann').textContent=ANN[ai%ANN.length];ai++}tick();setInterval(tick,4000);
+render();
+})();
+</script>
+</body>
+</html>
