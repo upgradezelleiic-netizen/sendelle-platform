@@ -209,3 +209,14 @@ export function displayAmount(kobo: number, currency: Currency, fx: FxRates): nu
   if (currency === 'NGN') return kobo;
   return Math.round(kobo / fx[currency]);
 }
+
+/** Price of one unit as shown in the shop. Same maths as quoteOrder, so shop and checkout always agree. */
+export function sellPriceKobo(l: Pick<QuoteLineInput, 'category' | 'supplierCostMinor' | 'supplierCurrency' | 'marginBpsOverride'>, s: PricingSettings): number {
+  const cost = toKobo(l.supplierCostMinor, l.supplierCurrency, s);
+  return withMargin(cost, l.marginBpsOverride ?? s.categoryMarginBps[l.category] ?? s.defaultMarginBps, s.roundToKobo);
+}
+
+/** Customer price of one delivery option. */
+export function deliveryPriceKobo(r: DeliveryRate, s: PricingSettings): number {
+  return withMargin(toKobo(r.costMinor, r.currency, s), s.deliveryMarginBps, s.roundToKobo);
+}
