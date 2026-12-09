@@ -1,4 +1,4 @@
-# Sendelle platform (Naira-first international gift fulfilment)
+# Deedee Gifts platform (Naira-first international gift fulfilment)
 
 This is the backend core: pricing, deliverability, Paystack payments, supplier dispatch and settlement.
 It is code you deploy with your own accounts. It is not running anywhere yet.

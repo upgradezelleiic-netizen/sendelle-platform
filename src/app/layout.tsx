@@ -6,7 +6,7 @@ import { getDest } from '@/lib/dest';
 import { getUser } from '@/lib/auth';
 import './globals.css';
 
-export const metadata: Metadata = { title: 'Sendelle: Gifts Without Borders', description: 'Send gifts to the people you love anywhere in the world. Prices in Nigerian naira.' };
+export const metadata: Metadata = { title: 'Deedee Gifts: Give More. Spread Happiness.', description: 'Send gifts to the people you love anywhere in the world. Prices in Nigerian naira.' };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const d = await getDest();
@@ -19,7 +19,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     </head><body>
       <Providers><Header country={d.country} city={d.city} signedIn={!!u} admin={u?.role === 'admin'} />{children}
         <footer><div className="wrap fgrid">
-          <div><div className="logo" style={{ margin: 0 }}>Sendelle.</div><p>Gifts without borders. Send something wonderful to the people you love, anywhere we deliver. You pay in naira.</p></div>
+          <div><img className="flogo" src="/logo-tagline.png" alt="Deedee Gifts. Give More. Spread Happiness." /><p>Send something wonderful to the people you love, anywhere we deliver. You pay in naira.</p></div>
           <div><b>Shop</b><a href="/shop">All gifts</a><a href="/shop?cat=flowers">Flowers</a><a href="/shop?cat=cakes">Cakes</a><a href="/shop?cat=hampers">Hampers</a></div>
           <div><b>Your account</b><a href="/account">Orders &amp; tracking</a><a href="/account?tab=dates">Important dates</a><a href="/signup">Create an account</a></div>
           <div><b>Help</b><a href="https://wa.me/2349035206681" target="_blank" rel="noopener noreferrer">Chat on WhatsApp</a><a href="/#how">How it works</a><a href="/#faq">Questions</a></div>

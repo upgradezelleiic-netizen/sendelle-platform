@@ -1,5 +1,5 @@
 /**
- * Sendelle pricing engine.
+ * Deedee Gifts pricing engine.
  *
  * Rules:
  * - All money is integer minor units (kobo, cents, pence). No floats stored.
@@ -7,7 +7,7 @@
  *   with the admin-controlled rate (NGN per 1 major unit of the source currency).
  * - Selling price = converted cost + margin, rounded UP to the rounding step.
  * - Delivery price = converted delivery cost + delivery margin, rounded UP.
- * - The payment processor fee is grossed up so that, after the fee, Sendelle still
+ * - The payment processor fee is grossed up so that, after the fee, Deedee Gifts still
  *   receives items + delivery. The customer sees one total, charged in NGN.
  * - Anything that cannot be priced or delivered throws. We never guess a price.
  */

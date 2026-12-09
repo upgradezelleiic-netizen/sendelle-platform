@@ -1,4 +1,4 @@
--- Sendelle schema (Neon / Postgres). Money is integer minor units.
+-- Deedee Gifts schema (Neon / Postgres). Money is integer minor units.
 create extension if not exists pgcrypto;
 
 create type user_role as enum ('customer','vendor','admin');

@@ -16,11 +16,11 @@ export default function Header({ country, city, signedIn, admin }: { country: st
   const set = (c: string, ct: string) => { document.cookie = `dest=${encodeURIComponent(`${c}|${ct}`)};path=/;max-age=31536000;samesite=lax`; router.refresh(); };
   return (
     <header className="top">
-      <div className="ticker"><div className="mq" tabIndex={0} aria-label="Sendelle highlights"><div className="track">
+      <div className="ticker"><div className="mq" tabIndex={0} aria-label="Deedee Gifts highlights"><div className="track">
         {[0, 1].map((k) => <span key={k} aria-hidden={k === 1}>{MSG.map(([t, u]) => <span key={t}>{u ? <a href={u} target="_blank" rel="noopener noreferrer">{t}</a> : t}<i>✦</i></span>)}</span>)}
       </div></div><ThemeSwitcher /></div>
       <div className="wrap">
-      <Link className="logo" href="/">Sendelle.</Link>
+      <Link className="logoimg" href="/" aria-label="Deedee Gifts home"><img src="/logo.png" alt="Deedee Gifts" width={72} height={58} /></Link>
       <Link className="navl" href="/shop">Shop gifts</Link>
       <div className="dest">
       <label className="note" htmlFor="dc">Sending to</label>

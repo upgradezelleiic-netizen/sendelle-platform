@@ -22,7 +22,7 @@ export async function runPaystackPayouts(recipientFor: (supplierId: string) => P
     const ref = `PO-${p.id}`;
     const claimed = await query("update supplier_payouts set status = 'processing', provider_reference = $2 where id = $1 and status = 'pending' returning id", [p.id, ref]);
     if (!claimed.length) continue;
-    try { await transfer({ amountKobo: Number(p.amount_minor), recipient: await recipientFor(p.supplier_id), reference: ref, reason: 'Sendelle supplier settlement' }); }
+    try { await transfer({ amountKobo: Number(p.amount_minor), recipient: await recipientFor(p.supplier_id), reference: ref, reason: 'Deedee Gifts supplier settlement' }); }
     catch { await query("update supplier_payouts set status = 'failed' where id = $1", [p.id]); }
   }
 }

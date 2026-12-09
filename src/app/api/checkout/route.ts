@@ -27,7 +27,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'not_deliverable', message: 'One or more items can no longer be delivered to this destination.' }, { status: 422 });
   }
 
-  const number = `SND-${randomInt(100000, 999999)}`;
+  const number = `DDG-${randomInt(100000, 999999)}`;
   let order: { id: string };
   try {
     [order] = await query(

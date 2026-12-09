@@ -3,6 +3,7 @@ import { listDeliverable } from '@/lib/catalog';
 import { getDest } from '@/lib/dest';
 import { COUNTRIES } from '@/lib/countries';
 import GiftCard from '@/components/GiftCard';
+import DestinationChips from '@/components/DestinationChips';
 
 const FLAG: Record<string, string> = { NG: '🇳🇬', GB: '🇬🇧', US: '🇺🇸', CA: '🇨🇦', AE: '🇦🇪' };
 const CATS: [string, string, string][] = [
@@ -30,19 +31,24 @@ export default async function Home() {
     <>
       <section className="hero2"><div className="wrap">
         <div>
-          <div className="eyebrow">Gifts without borders</div>
+          <div className="eyebrow">Give more. Spread happiness.</div>
           <h1>Send love to anyone, <em>anywhere</em>.</h1>
           <p className="lead">Choose a gift, pick the city, and a trusted local partner delivers it with your message. You pay in naira, and you only ever see gifts that can really reach them.</p>
-          <div className="cta"><Link className="btn gold" href="/shop">Shop gifts for {d.city}</Link><Link className="btn ghost" href="#how">How it works</Link></div>
-          <ul className="trust"><li>Prices in naira</li><li>Delivery price shown upfront</li><li>Track every step</li><li>Schedule ahead</li></ul>
+          <div className="cta"><Link className="btn gold" href="/shop">Shop all gifts</Link><Link className="btn ghost" href="#how">How it works</Link></div>
+          <DestinationChips country={d.country} city={d.city} />
         </div>
-        <form className="finder" action="/shop" aria-label="Gift finder">
-          <h2>Find the perfect gift</h2><p>Sending to {d.city}, {country}. Change it at the top of the page.</p>
-          <label className="fld">What kind of gift?<select name="cat" defaultValue=""><option value="">Anything</option>{CATS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
-          <label className="fld">Your budget<select name="budget" defaultValue=""><option value="">Any budget</option><option value="30000">Up to ₦30,000</option><option value="60000">Up to ₦60,000</option><option value="100000">Up to ₦100,000</option><option value="200000">Up to ₦200,000</option></select></label>
-          <button className="btn" style={{ width: '100%', marginTop: 16 }}>Show me gifts</button>
-        </form>
+        <div className="heroimg">
+          <img src="/model-1.png" alt="A smiling Deedee Gifts team member holding a gift box" width={760} height={730} fetchPriority="high" />
+          <span className="badge b1">🚚 Delivery price upfront</span><span className="badge b2">₦ Pay in naira</span>
+        </div>
       </div></section>
+
+      <form className="finder2" action="/shop" aria-label="Gift finder">
+        <div><h2>Find the perfect gift</h2><p>For {d.city}, {country}</p></div>
+        <label className="fld">What kind of gift?<select name="cat" defaultValue=""><option value="">Anything</option>{CATS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+        <label className="fld">Your budget<select name="budget" defaultValue=""><option value="">Any budget</option><option value="30000">Up to ₦30,000</option><option value="60000">Up to ₦60,000</option><option value="100000">Up to ₦100,000</option><option value="200000">Up to ₦200,000</option></select></label>
+        <button className="btn">Show me gifts</button>
+      </form>
 
       <main className="wrap">
         <section className="sec"><h2>We deliver to</h2><p className="sub">More cities are added all the time.</p>
@@ -57,7 +63,7 @@ export default async function Home() {
         <section className="sec"><div className="sechead"><div><h2>Ready to send to {d.city}</h2><p className="sub">Every gift here can be delivered to {d.city}, {country}.</p></div>{gifts.length > 0 && <Link className="btn sm" href="/shop">See all</Link>}</div>
           {gifts.length ? <div className="grid">{gifts.map((g) => <GiftCard key={g.offerId} g={g} />)}</div> : (
             <div className="soon"><div><b>We are stocking {d.city} right now.</b><p className="note" style={{ margin: '4px 0 0' }}>Try another city at the top, or tell us what you would love to send and we will help you directly.</p></div>
-              <a className="btn" href="https://wa.me/2349035206681?text=Hello%20Sendelle%2C%20I%20want%20to%20send%20a%20gift" target="_blank" rel="noopener noreferrer">Ask us on WhatsApp</a></div>)}</section>
+              <a className="btn" href="https://wa.me/2349035206681?text=Hello%20Deedee Gifts%2C%20I%20want%20to%20send%20a%20gift" target="_blank" rel="noopener noreferrer">Ask us on WhatsApp</a></div>)}</section>
 
         <section className="sec" id="how"><h2>How it works</h2>
           <div className="steps">
@@ -67,7 +73,7 @@ export default async function Home() {
             <div className="step"><h3>We deliver and you track</h3><p>A local partner delivers it. Watch every step from your account.</p></div>
           </div></section>
 
-        <section className="sec"><h2>Why people choose Sendelle</h2>
+        <section className="sec"><h2>Why people choose Deedee Gifts</h2>
           <div className="why">
             <div><span className="e">✅</span><b>Honest availability</b><p>No gift is shown for a place we cannot deliver to.</p></div>
             <div><span className="e">₦</span><b>Naira first</b><p>See prices and pay in naira. No surprise exchange rates at checkout.</p></div>
@@ -77,8 +83,9 @@ export default async function Home() {
             <div><span className="e">💬</span><b>Real help</b><p>Chat with us on WhatsApp whenever you need.</p></div>
           </div></section>
 
-        <section className="band"><h2>Never forget an important date again</h2><p>Create a free account to save birthdays and anniversaries, keep your recipients' addresses, and track every gift you send.</p>
-          <div className="cta"><Link className="btn gold" href="/signup">Create free account</Link><Link className="btn ghost" href="/shop">Start shopping</Link></div></section>
+        <section className="band band2"><div><h2>Never forget an important date again</h2><p>Create a free account to save birthdays and anniversaries, keep your recipients' addresses, and track every gift you send.</p>
+          <div className="cta"><Link className="btn gold" href="/signup">Create free account</Link><Link className="btn ghost" href="/shop">Start shopping</Link></div></div>
+          <img src="/model-2.png" alt="A happy Deedee Gifts team member holding a gift" width={760} height={709} loading="lazy" /></section>
 
         <section className="sec" id="faq"><h2>Questions</h2>{FAQ.map(([q, a]) => <details className="faq" key={q}><summary>{q}</summary><p>{a}</p></details>)}</section>
       </main>
