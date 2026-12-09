@@ -12,7 +12,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const d = await getDest();
   const u = await getUser();
   return (
-    <html lang="en"><head>
+    <html lang="en" suppressHydrationWarning><head>
+      <script dangerouslySetInnerHTML={{ __html: "try{var t=localStorage.getItem('sn_theme');if(t)document.documentElement.dataset.theme=t}catch(e){}" }} />
       <link rel="preconnect" href="https://fonts.googleapis.com" />
       <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet" />
     </head><body>

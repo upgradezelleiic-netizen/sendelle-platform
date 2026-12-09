@@ -2,7 +2,6 @@ import Link from 'next/link';
 import { listDeliverable } from '@/lib/catalog';
 import { getDest } from '@/lib/dest';
 import { COUNTRIES } from '@/lib/countries';
-import { CAT_STYLE } from '@/lib/ui';
 import GiftCard from '@/components/GiftCard';
 
 const FLAG: Record<string, string> = { NG: '🇳🇬', GB: '🇬🇧', US: '🇺🇸', CA: '🇨🇦', AE: '🇦🇪' };
@@ -50,7 +49,7 @@ export default async function Home() {
           <div className="countries">{Object.entries(COUNTRIES).map(([k, c]) => <div className="country" key={k}><span className="f">{FLAG[k]}</span><div><b>{c.name}</b><small>{c.cities.slice(0, 3).join(', ')}{c.cities.length > 3 ? ' and more' : ''}</small></div></div>)}</div></section>
 
         <section className="sec"><h2>Shop by category</h2>
-          <div className="cats">{CATS.map(([k, l, e]) => { const [a, b] = CAT_STYLE[k] ?? ['#5e1527', '#2f0912']; return <Link key={k} href={`/shop?cat=${k}`} className="cat" style={{ background: `linear-gradient(140deg,${a},${b})` }}><span className="ic" aria-hidden="true">{e}</span><b>{l}</b><small>Shop now</small></Link>; })}</div></section>
+          <div className="cats">{CATS.map(([k, l, e]) => { return <Link key={k} href={`/shop?cat=${k}`} className="cat"><span className="ic" aria-hidden="true">{e}</span><b>{l}</b><small>Shop now</small></Link>; })}</div></section>
 
         <section className="sec"><h2>Gifts for every occasion</h2>
           <div className="occ">{OCC.map(([l, e, c]) => <Link key={l} href={`/shop?cat=${c}`}><span aria-hidden="true">{e}</span>{l}</Link>)}</div></section>
