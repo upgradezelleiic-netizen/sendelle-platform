@@ -2,6 +2,7 @@
 import { revalidatePath } from 'next/cache';
 import { requireAdmin } from '@/lib/auth';
 import { query } from '@/lib/server';
+import { createDuePayouts } from '@/lib/payouts';
 
 const v = (f: FormData, k: string) => String(f.get(k) ?? '').trim();
 const num = (f: FormData, k: string) => { const n = Number(v(f, k)); if (!Number.isFinite(n) || n < 0) throw new Error(`Invalid ${k}`); return n; };
@@ -99,4 +100,9 @@ export async function setRole(f: FormData) {
   const role = v(f, 'role'); if (!['customer', 'vendor', 'admin'].includes(role)) return;
   if (v(f, 'id') === a.id && role !== 'admin') throw new Error('You cannot remove your own admin access');
   await query('update profiles set role = $2 where id = $1', [v(f, 'id'), role]); revalidatePath('/admin/users');
+}
+
+export async function createPayouts() { await requireAdmin(); await createDuePayouts(); revalidatePath('/admin/payouts'); }
+export async function markPayoutPaid(f: FormData) {
+  await requireAdmin(); await query("update supplier_payouts set status = 'paid' where id = $1", [v(f, 'id')]); revalidatePath('/admin/payouts');
 }

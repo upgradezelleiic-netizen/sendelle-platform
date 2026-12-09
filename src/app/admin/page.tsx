@@ -1,28 +1,49 @@
 import Link from 'next/link';
-import { query } from '@/lib/server';
+import { overview } from '@/lib/admin';
 import { naira } from '@/lib/format';
+import { COUNTRIES } from '@/lib/countries';
+import { AreaChart, Delta, HBars, Spark } from '@/components/charts';
+
+const STATUS: Record<string, string> = { pending_payment: 'Awaiting payment', paid: 'Paid', processing: 'Preparing', dispatched: 'On the way', delivered: 'Delivered', cancelled: 'Cancelled', refunded: 'Refunded' };
 
 export default async function Overview() {
-  const [[o], [c], [pend], [live], [sup], [fx]] = await Promise.all([
-    query("select count(*) filter (where status not in ('pending_payment','cancelled'))::int n, coalesce(sum(total_kobo) filter (where status not in ('pending_payment','cancelled','refunded')),0) rev, count(*) filter (where status in ('paid','processing'))::int todo from orders"),
-    query("select count(*)::int n from profiles where role = 'customer'"),
-    query("select count(*)::int n from products where not approved"),
-    query("select count(distinct d.offer_id)::int n from countries c join cities ci on ci.country_code = c.code and ci.active cross join lateral deliverable_offers(c.code, ci.name) d where c.active"),
-    query("select count(*) filter (where status = 'approved')::int ok, count(*) filter (where status = 'pending')::int pending from suppliers"),
-    query("select count(*)::int n from fx_rates where currency <> 'NGN'"),
-  ]);
-  const todo = [
-    !fx.n && ['Add exchange rates', '/admin/pricing'], !sup.ok && ['Add and approve a supplier', '/admin/suppliers'],
-    pend.n > 0 && [`Approve ${pend.n} product(s)`, '/admin/products'], o.todo > 0 && [`Move ${o.todo} order(s) forward`, '/admin/orders'],
-  ].filter(Boolean) as string[][];
+  const o = await overview();
+  const aov = o.ord30 ? o.rev30 / o.ord30 : 0, aovPrev = o.ordPrev ? o.revPrev / o.ordPrev : 0;
+  const done = o.checklist.filter((c) => c.done).length;
+  const conv = o.funnel.quotes ? Math.round((o.funnel.paid / o.funnel.quotes) * 100) : 0;
   return <>
-    <div className="stats">
-      <div className="stat"><span className="note">Paid orders</span><b>{o.n}</b></div>
-      <div className="stat"><span className="note">Revenue</span><b>{naira(Number(o.rev))}</b></div>
-      <div className="stat"><span className="note">Awaiting action</span><b>{o.todo}</b></div>
-      <div className="stat"><span className="note">Customers</span><b>{c.n}</b></div>
-      <div className="stat"><span className="note">Gifts on sale</span><b>{live.n}</b></div>
+    <h1>Dashboard</h1><p className="sub">The last 30 days at a glance. Updated every time you open this page.</p>
+    <div className="kpis">
+      <div className="kpi"><span className="l">Revenue</span><b>{naira(o.rev30)}</b><Delta cur={o.rev30} prev={o.revPrev} /><Spark data={o.daily.map((d) => d.kobo)} /></div>
+      <div className="kpi"><span className="l">Orders</span><b>{o.ord30}</b><Delta cur={o.ord30} prev={o.ordPrev} /><Spark data={o.daily.map((d) => d.n)} /></div>
+      <div className="kpi"><span className="l">Average order</span><b>{naira(aov)}</b><Delta cur={aov} prev={aovPrev} /></div>
+      <div className="kpi"><span className="l">Customers</span><b>{o.cust}</b><span className="dl flat">{o.custNew} joined in 30 days</span></div>
+      <div className="kpi"><span className="l">Needs action</span><b>{o.todo}</b><Link className="dl up" href="/admin/orders?f=action">Open orders →</Link></div>
     </div>
-    <div className="box"><h3>To do</h3>{todo.length ? todo.map(([l, h]) => <div className="row" key={h}><span>{l}</span><Link href={h}>Open</Link></div>) : <p className="note">Nothing needs attention.</p>}</div>
+
+    <div className="grid2">
+      <div className="panel"><h3>Revenue by day</h3><AreaChart data={o.daily.map((d) => d.kobo)} labels={o.daily.map((d) => new Date(d.day).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }))} /></div>
+      <div className="panel"><h3>Needs your attention</h3>
+        <div className="alerts">{o.alerts.length ? o.alerts.map((a) => <Link key={a.text} href={a.href} className={'alert ' + a.level}><i />{a.text}</Link>) : <p className="note">Nothing needs attention. 🎉</p>}</div></div>
+    </div>
+
+    <div className="grid3">
+      <div className="panel"><h3>Top destinations</h3>{o.dest.length ? <HBars rows={o.dest.map((d) => ({ label: `${d.city}, ${COUNTRIES[d.country]?.name ?? d.country}`, value: d.kobo, text: naira(d.kobo) }))} /> : <p className="note">No paid orders yet.</p>}</div>
+      <div className="panel"><h3>Best-selling gifts</h3>{o.gifts.length ? <HBars rows={o.gifts.map((g) => ({ label: g.name, value: g.kobo, text: `${g.qty} sold` }))} /> : <p className="note">No sales yet.</p>}</div>
+      <div className="panel"><h3>Orders by status</h3>{o.byStatus.length ? <HBars rows={o.byStatus.map((s) => ({ label: STATUS[s.status] ?? s.status, value: s.n, text: String(s.n) }))} /> : <p className="note">No orders yet.</p>}</div>
+    </div>
+
+    <div className="grid2">
+      <div className="panel"><h3>Latest orders</h3>
+        {o.recent.length ? <div className="tblwrap"><table className="t"><thead><tr><th>Order</th><th>Customer</th><th>To</th><th>Total</th><th>Status</th></tr></thead><tbody>
+          {o.recent.map((r) => <tr key={r.number}><td><Link href={`/admin/orders/${r.number}`}>{r.number}</Link></td><td>{r.email}</td><td>{r.city}</td><td>{naira(Number(r.total_kobo))}</td><td><span className={'sttag ' + r.status}>{STATUS[r.status] ?? r.status}</span></td></tr>)}</tbody></table></div> : <p className="note">Orders will appear here as soon as customers pay.</p>}</div>
+      <div className="grid" style={{ gridTemplateColumns: '1fr', margin: 0 }}>
+        <div className="panel"><h3>Setup progress · {done}/{o.checklist.length}</h3><div className="prog"><i style={{ width: `${(done / o.checklist.length) * 100}%` }} /></div>
+          {o.checklist.map((c) => <Link key={c.label} href={c.href} className={'chk' + (c.done ? ' done' : '')}><span className="dot">{c.done ? '✓' : ''}</span>{c.label}</Link>)}</div>
+        <div className="panel"><h3>Checkout funnel · 30 days</h3><div className="funnel">
+          <div className="fn"><span>Carts priced</span><b>{o.funnel.quotes}</b></div><div className="fn"><span>Orders started</span><b>{o.funnel.orders}</b></div><div className="fn"><span>Paid</span><b>{o.funnel.paid}</b></div></div>
+          <p className="note" style={{ marginTop: 8 }}>{conv}% of priced carts end in a paid order.</p></div>
+      </div>
+    </div>
   </>;
 }

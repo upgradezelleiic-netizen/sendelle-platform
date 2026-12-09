@@ -1,22 +1,27 @@
+import Link from 'next/link';
 import { query } from '@/lib/server';
-import { loadOrders, STAGES } from '@/lib/orders';
 import { naira } from '@/lib/format';
-import { advanceOrder } from '../actions';
 
-export default async function Orders() {
-  const orders = (await loadOrders("o.status <> 'pending_payment'", [])).slice(0, 100);
-  const sup = await query("select so.order_id, s.name, so.status, so.last_error from supplier_orders so join suppliers s on s.id = so.supplier_id where so.order_id = any($1::uuid[])", [orders.map((o) => o.id)]);
+const TABS: [string, string][] = [['', 'All paid'], ['action', 'Needs action'], ['attention', 'Problems'], ['transit', 'On the way'], ['delivered', 'Delivered'], ['pending', 'Unpaid']];
+const STATUS: Record<string, string> = { pending_payment: 'Awaiting payment', paid: 'Paid', processing: 'Preparing', dispatched: 'On the way', delivered: 'Delivered', cancelled: 'Cancelled', refunded: 'Refunded' };
+const WHERE: Record<string, string> = {
+  '': "o.status not in ('pending_payment','cancelled')", action: "o.status in ('paid','processing')", transit: "o.status = 'dispatched'", delivered: "o.status = 'delivered'", pending: "o.status = 'pending_payment'",
+  attention: "(exists (select 1 from supplier_orders s where s.order_id = o.id and s.status = 'failed') or exists (select 1 from payments p where p.order_id = o.id and p.status = 'mismatch'))",
+};
+
+export default async function Orders({ searchParams }: { searchParams: Promise<{ f?: string; q?: string }> }) {
+  const { f = '', q = '' } = await searchParams;
+  const rows = await query(
+    `select o.number, o.status, o.total_kobo, o.city, o.country_code, o.email, o.created_at, o.recipient->>'name' as rname,
+            (select string_agg(i.name || ' ×' || i.qty, ', ') from order_items i where i.order_id = o.id) items
+     from orders o where ${WHERE[f] ?? WHERE['']} and ($1 = '' or o.number ilike $2 or o.email ilike $2 or o.recipient->>'name' ilike $2)
+     order by o.created_at desc limit 200`, [q, `%${q}%`]);
   return <>
-    <p className="sub">Paid orders. Move each one forward as your delivery partner updates you. Customers see every step in their dashboard.</p>
-    {orders.length ? orders.map((o) => (
-      <div className="box" key={o.id}>
-        <div className="row"><b>{o.number}</b><span className="pill">{o.status}</span></div>
-        <p className="note">{o.items.map((i) => `${i.name} × ${i.qty}`).join(', ')} · {o.recipient.name}, {o.recipient.address}, {o.city}, {o.country} · {naira(o.totalKobo)}</p>
-        {sup.filter((s) => s.order_id === o.id).map((s, i) => <p className="note" key={i}>Supplier {s.name}: {s.status}{s.last_error ? ` (${s.last_error})` : ''}</p>)}
-        <p>Current step: <b>{STAGES[Math.max(o.stage, 0)]}</b></p>
-        {o.status !== 'delivered' && <form action={advanceOrder} className="inline"><input type="hidden" name="id" value={o.id} />
-          <label className="fld">Move to<select name="stage">{STAGES.map((s, i) => i >= 3 && <option key={s} value={i}>{s}</option>)}</select></label>
-          <label className="fld">Note (shown to customer)<input name="note" /></label><button className="btn sm">Update</button></form>}
-      </div>)) : <div className="empty">No paid orders yet.</div>}
+    <h1>Orders</h1><p className="sub">Open an order to see the full breakdown and move it forward.</p>
+    <nav className="tabs">{TABS.map(([k, l]) => <Link key={k} href={`/admin/orders${k ? `?f=${k}` : ''}`} className={f === k ? 'on' : ''}>{l}</Link>)}</nav>
+    <form className="toolbar"><input type="hidden" name="f" value={f} /><input type="search" name="q" defaultValue={q} placeholder="Search order number, email or recipient" /><button className="btn sm">Search</button><a className="btn sm" href="/admin/export/orders">Export CSV</a></form>
+    <div className="tblwrap"><table className="t"><thead><tr><th>Order</th><th>Date</th><th>Customer</th><th>Gifts</th><th>To</th><th>Total</th><th>Status</th></tr></thead><tbody>
+      {rows.map((r) => <tr key={r.number}><td><Link href={`/admin/orders/${r.number}`}><b>{r.number}</b></Link></td><td>{new Date(r.created_at).toLocaleDateString('en-GB')}</td><td>{r.email}</td><td>{r.items}</td><td>{r.rname}, {r.city}</td><td>{naira(Number(r.total_kobo))}</td><td><span className={'sttag ' + r.status}>{STATUS[r.status] ?? r.status}</span></td></tr>)}
+      {!rows.length && <tr><td colSpan={7} className="note">No orders match.</td></tr>}</tbody></table></div>
   </>;
 }
