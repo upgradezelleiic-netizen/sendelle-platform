@@ -11,7 +11,8 @@ export default function Header({ country, city, signedIn, admin }: { country: st
   return (
     <header className="top"><div className="wrap">
       <Link className="logo" href="/">Sendelle.</Link>
-      <Link href="/shop">Shop gifts</Link>
+      <Link className="navl" href="/shop">Shop gifts</Link>
+      <div className="dest">
       <label className="note" htmlFor="dc">Sending to</label>
       <select id="dc" className="sel" value={country} onChange={(e) => set(e.target.value, COUNTRIES[e.target.value].cities[0])}>
         {Object.entries(COUNTRIES).map(([k, v]) => <option key={k} value={k}>{v.name}</option>)}
@@ -19,7 +20,8 @@ export default function Header({ country, city, signedIn, admin }: { country: st
       <select className="sel" aria-label="City" value={city} onChange={(e) => set(country, e.target.value)}>
         {COUNTRIES[country].cities.map((c) => <option key={c}>{c}</option>)}
       </select>
-      {signedIn ? <Link href={admin ? '/admin' : '/account'}>{admin ? 'Admin' : 'My account'}</Link> : <Link href="/login">Sign in</Link>}
+      </div>
+      {signedIn ? <Link className="navl" href={admin ? '/admin' : '/account'}>{admin ? 'Admin' : 'My account'}</Link> : <Link className="navl" href="/login">Sign in</Link>}
       <Link className="btn sm" href="/cart">Cart ({count})</Link>
     </div></header>
   );

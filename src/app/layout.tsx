@@ -17,7 +17,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet" />
     </head><body>
       <Providers><Header country={d.country} city={d.city} signedIn={!!u} admin={u?.role === 'admin'} />{children}
-        <footer><div className="wrap">Sendelle. Prices are in Nigerian naira (NGN) and include delivery to your chosen city. Gifts shown can be delivered to the destination you picked.</div></footer>
+        <footer><div className="wrap fgrid">
+          <div><div className="logo" style={{ margin: 0 }}>Sendelle.</div><p>Gifts without borders. Send something wonderful to the people you love, anywhere we deliver. You pay in naira.</p></div>
+          <div><b>Shop</b><a href="/shop">All gifts</a><a href="/shop?cat=flowers">Flowers</a><a href="/shop?cat=cakes">Cakes</a><a href="/shop?cat=hampers">Hampers</a></div>
+          <div><b>Your account</b><a href="/account">Orders &amp; tracking</a><a href="/account?tab=dates">Important dates</a><a href="/signup">Create an account</a></div>
+          <div><b>Help</b><a href="https://wa.me/2349035206681" target="_blank" rel="noopener noreferrer">Chat on WhatsApp</a><a href="/#how">How it works</a><a href="/#faq">Questions</a></div>
+        </div><div className="wrap fine">Prices are in Nigerian naira (NGN) and include delivery to your chosen city. We only show gifts that can be delivered to the destination you pick.</div></footer>
         <WhatsApp />
       </Providers>
     </body></html>

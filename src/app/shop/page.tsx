@@ -4,12 +4,13 @@ import { COUNTRIES } from '@/lib/countries';
 import GiftCard from '@/components/GiftCard';
 import Link from 'next/link';
 
-export default async function Shop({ searchParams }: { searchParams: Promise<{ cat?: string }> }) {
-  const { cat } = await searchParams;
+export default async function Shop({ searchParams }: { searchParams: Promise<{ cat?: string; budget?: string }> }) {
+  const { cat, budget } = await searchParams;
   const d = await getDest();
   const all = await listDeliverable(d.country, d.city);
   const cats = [...new Set(all.map((g) => g.category))];
-  const gifts = cat ? all.filter((g) => g.category === cat) : all;
+  const max = Number(budget) > 0 ? Number(budget) * 100 : null;
+  const gifts = all.filter((g) => (!cat || g.category === cat) && (max === null || g.unitKobo <= max));
   return (
     <main className="wrap page">
       <h1>Shop gifts</h1>
@@ -18,7 +19,7 @@ export default async function Shop({ searchParams }: { searchParams: Promise<{ c
         <Link className="chip" href="/shop">All</Link>
         {cats.map((c) => <Link key={c} className="chip" href={`/shop?cat=${c}`}>{c}</Link>)}
       </div>
-      {gifts.length ? <div className="grid">{gifts.map((g) => <GiftCard key={g.offerId} g={g} />)}</div> : <div className="empty">Nothing in this category can be delivered to {d.city}.</div>}
+      {gifts.length ? <div className="grid">{gifts.map((g) => <GiftCard key={g.offerId} g={g} />)}</div> : <div className="empty">Nothing matches that here. Try a bigger budget or another category.</div>}
     </main>
   );
 }
