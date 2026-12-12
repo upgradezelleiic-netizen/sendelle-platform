@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { COUNTRIES } from '@/lib/countries';
+import { COUNTRIES, flag } from '@/lib/countries';
 import { useCart } from './Providers';
 import ThemeSwitcher from './ThemeSwitcher';
 
@@ -25,7 +25,7 @@ export default function Header({ country, city, signedIn, admin }: { country: st
       <div className="dest">
       <label className="note" htmlFor="dc">Sending to</label>
       <select id="dc" className="sel" value={country} onChange={(e) => set(e.target.value, COUNTRIES[e.target.value].cities[0])}>
-        {Object.entries(COUNTRIES).map(([k, v]) => <option key={k} value={k}>{v.name}</option>)}
+        {Object.entries(COUNTRIES).map(([k, v]) => <option key={k} value={k}>{flag(k)} {v.name}</option>)}
       </select>
       <select className="sel" aria-label="City" value={city} onChange={(e) => set(country, e.target.value)}>
         {COUNTRIES[country].cities.map((c) => <option key={c}>{c}</option>)}

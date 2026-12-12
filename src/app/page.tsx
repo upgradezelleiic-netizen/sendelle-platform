@@ -2,11 +2,10 @@ import Link from 'next/link';
 import { listDeliverable } from '@/lib/catalog';
 import { getDest } from '@/lib/dest';
 import { getUser } from '@/lib/auth';
-import { COUNTRIES } from '@/lib/countries';
+import { COUNTRIES, POPULAR, flag } from '@/lib/countries';
 import GiftCard from '@/components/GiftCard';
 import DestinationChips from '@/components/DestinationChips';
 
-const FLAG: Record<string, string> = { NG: '🇳🇬', GB: '🇬🇧', US: '🇺🇸', CA: '🇨🇦', AE: '🇦🇪' };
 const CATS: [string, string, string][] = [
   ['flowers', 'Flowers', '💐'], ['cakes', 'Cakes', '🎂'], ['chocolates', 'Chocolates', '🍫'], ['hampers', 'Hampers', '🧺'], ['beauty', 'Beauty', '💄'], ['jewelry', 'Jewelry', '💍'],
   ['custom', 'Personalised', '✨'], ['plush', 'Teddies', '🧸'], ['balloons', 'Balloons', '🎈'], ['baby', 'Baby', '🍼'], ['home', 'Home', '🕯️'],
@@ -55,7 +54,7 @@ export default async function Home() {
 
       <main className="wrap">
         <section className="sec"><h2>We deliver to</h2><p className="sub">More cities are added all the time.</p>
-          <div className="countries">{Object.entries(COUNTRIES).map(([k, c]) => <div className="country" key={k}><span className="f">{FLAG[k]}</span><div><b>{c.name}</b><small>{c.cities.slice(0, 3).join(', ')}{c.cities.length > 3 ? ' and more' : ''}</small></div></div>)}</div></section>
+          <div className="countries">{POPULAR.map((k) => [k, COUNTRIES[k]] as const).map(([k, c]) => <div className="country" key={k}><span className="f">{flag(k)}</span><div><b>{c.name}</b><small>{c.cities.slice(0, 3).join(', ')}{c.cities.length > 3 ? ' and more' : ''}</small></div></div>)}</div></section>
 
         <section className="sec"><h2>Shop by category</h2>
           <div className="cats">{CATS.map(([k, l, e]) => { return <Link key={k} href={`/shop?cat=${k}`} className="cat"><span className="ic" aria-hidden="true">{e}</span><b>{l}</b><small>Shop now</small></Link>; })}</div></section>
