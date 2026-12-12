@@ -31,7 +31,7 @@ export default function Header({ country, city, signedIn, admin }: { country: st
         {COUNTRIES[country].cities.map((c) => <option key={c}>{c}</option>)}
       </select>
       </div>
-      {signedIn ? <Link className="navl" href={admin ? '/admin' : '/account'}>{admin ? 'Admin' : 'My account'}</Link> : <Link className="navl" href="/login">Sign in</Link>}
+      {signedIn ? <Link className="navl" href={admin ? '/admin' : '/account'}>{admin ? 'Admin' : 'My account'}</Link> : <><Link className="navl" href="/login">Sign in</Link><Link className="btn sm gold" href="/signup">Sign up</Link></>}
       <Link className="btn sm" href="/cart">Cart ({count})</Link>
     </div></header>
   );

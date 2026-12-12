@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { listDeliverable } from '@/lib/catalog';
 import { getDest } from '@/lib/dest';
+import { getUser } from '@/lib/auth';
 import { COUNTRIES } from '@/lib/countries';
 import GiftCard from '@/components/GiftCard';
 import DestinationChips from '@/components/DestinationChips';
@@ -25,6 +26,7 @@ const FAQ: [string, string][] = [
 
 export default async function Home() {
   const d = await getDest();
+  const user = await getUser();
   const gifts = (await listDeliverable(d.country, d.city)).slice(0, 8);
   const country = COUNTRIES[d.country].name;
   return (
@@ -35,6 +37,7 @@ export default async function Home() {
           <h1>Send love to anyone, <em>anywhere</em>.</h1>
           <p className="lead">Choose a gift, pick the city, and a trusted local partner delivers it with your message. You pay in naira, and you only ever see gifts that can really reach them.</p>
           <div className="cta"><Link className="btn gold" href="/shop">Shop all gifts</Link><Link className="btn ghost" href="#how">How it works</Link></div>
+          {!user && <div className="acct-cta"><span>New here?</span><Link className="btn" href="/signup">Create free account</Link><Link className="btn ghost" href="/login">Sign in</Link></div>}
           <DestinationChips country={d.country} city={d.city} />
         </div>
         <div className="heroimg">

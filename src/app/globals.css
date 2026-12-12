@@ -204,3 +204,9 @@ html,body{max-width:100%;overflow-x:clip}
   input,select,textarea{max-width:100%}
   .row,.inline{flex-wrap:wrap}
 }
+
+.acct-cta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 18px;padding:12px 14px;border:1px solid rgba(255,255,255,.25);border-radius:16px;background:rgba(255,255,255,.1);color:#fff}
+.acct-cta span{font-weight:700;width:100%}
+.acct-cta .btn{flex:1 1 140px;text-align:center}
+@media (max-width:480px){.top .wrap{gap:8px}.top .btn.sm{padding:8px 12px}.top .navl{font-size:.95rem}}
+@media (max-width:480px){.top .wrap>a.navl[href="/shop"]{display:none}}
