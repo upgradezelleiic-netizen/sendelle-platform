@@ -12,7 +12,7 @@ export default function CartCheckout({ country, city }: { country: string; city:
   const [q, setQ] = useState<Quote | null>(null);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
-  const [f, setF] = useState({ email: '', name: '', phone: '', address: '', date: '', message: '' });
+  const [f, setF] = useState({ email: '', name: '', phone: '', address: '', province: '', postcode: '', date: '', message: '' });
 
   useEffect(() => {
     if (!items.length) { setQ(null); setErr(''); return; }
@@ -30,7 +30,7 @@ export default function CartCheckout({ country, city }: { country: string; city:
     e.preventDefault();
     if (!q?.quoteId) return;
     setBusy(true); setErr('');
-    const r = await fetch('/api/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ quoteId: q.quoteId, email: f.email, recipient: { name: f.name, phone: f.phone, address: f.address }, deliverOn: f.date || null, personalization: { message: f.message } }) });
+    const r = await fetch('/api/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ quoteId: q.quoteId, email: f.email, recipient: { name: f.name, phone: f.phone, address: f.address, province: f.province, postcode: f.postcode }, deliverOn: f.date || null, personalization: { message: f.message } }) });
     const j = await r.json();
     setBusy(false);
     if (r.ok && j.authorizationUrl) { clear(); window.location.href = j.authorizationUrl; return; }
@@ -49,6 +49,8 @@ export default function CartCheckout({ country, city }: { country: string; city:
           <label className="fld">Full name<input required value={f.name} onChange={set('name')} /></label>
           <label className="fld">Phone<input value={f.phone} onChange={set('phone')} /></label>
           <label className="fld">Full delivery address<input required value={f.address} onChange={set('address')} /></label>
+          <label className="fld">State / province (if your country has them)<input value={f.province} onChange={set('province')} /></label>
+          <label className="fld">Postcode / ZIP (if your country has them)<input value={f.postcode} onChange={set('postcode')} /></label>
           <label className="fld">Deliver on (optional, schedule ahead)<input type="date" value={f.date} onChange={set('date')} /></label>
           <label className="fld">Gift message<textarea rows={3} maxLength={300} value={f.message} onChange={set('message')} /></label>
           <label className="fld">Your email<input required type="email" value={f.email} onChange={set('email')} /></label>

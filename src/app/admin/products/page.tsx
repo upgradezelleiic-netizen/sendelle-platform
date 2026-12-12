@@ -7,7 +7,7 @@ import { addProduct, editProduct, toggleProduct } from '../actions';
 export default async function Products({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const { q = '' } = await searchParams;
   const [prods, sup, countries, s] = await Promise.all([
-    query(`select p.*, so.cost_minor, so.currency, so.stock, so.active, s.name as sup,
+    query(`select p.*, so.cost_minor, so.currency, so.stock, so.active, so.supplier_ref, s.name as sup,
              coalesce((select array_agg(d.country_code) from offer_destinations d where d.offer_id = so.id), '{}') as dest
            from products p left join supplier_offers so on so.product_id = p.id left join suppliers s on s.id = so.supplier_id
            where ($1 = '' or p.name ilike $2 or p.category ilike $2) order by p.created_at desc`, [q, `%${q}%`]),
@@ -34,6 +34,7 @@ export default async function Products({ searchParams }: { searchParams: Promise
               <label className="fld">Stock (blank = unlimited)<input name="stock" type="number" min="0" defaultValue={p.stock ?? ''} /></label>
               <label className="fld">Own margin %<input name="margin" type="number" step="0.01" min="0" defaultValue={p.margin_bps_override != null ? p.margin_bps_override / 100 : ''} /></label></div>
             <label className="fld">Description<input name="description" defaultValue={p.description ?? ''} /></label>
+            <label className="fld">Supplier product code (JSON, for CJ or Lulu)<textarea name="ref" rows={2} defaultValue={p.supplier_ref ? JSON.stringify(p.supplier_ref) : ''} placeholder='{"vid":"CJ variant id"}' /></label>
             <label className="fld">Photo links (https, one per line)<textarea name="images" rows={2} defaultValue={(p.images ?? []).join('\n')} /></label>
             <p><b>Ships to</b></p><div className="chips">{countries.map((c) => <label key={c.code} className="chip"><input type="checkbox" name="countries" value={c.code} defaultChecked={(p.dest ?? []).includes(c.code)} /> {c.name}</label>)}</div>
             <p><label><input type="checkbox" name="perishable" defaultChecked={p.perishable} /> Fresh gift</label> <label><input type="checkbox" name="same" defaultChecked={p.same_day_capable} /> Same day possible</label> <label><input type="checkbox" name="active" defaultChecked={p.active ?? true} /> Supplier can fulfil it now</label></p>
@@ -49,6 +50,7 @@ export default async function Products({ searchParams }: { searchParams: Promise
         <label className="fld">Stock (blank = unlimited)<input name="stock" type="number" min="0" /></label>
         <label className="fld">Own margin % (blank = use category)<input name="margin" type="number" step="0.01" min="0" /></label></div>
       <label className="fld">Description<input name="description" /></label>
+      <label className="fld">Supplier product code (JSON, only for CJ or Lulu suppliers)<textarea name="ref" rows={2} placeholder='{"vid":"CJ variant id"}' /></label>
       <p><b>Ships to</b></p><div className="chips">{countries.filter((c) => c.active).map((c) => <label key={c.code} className="chip"><input type="checkbox" name="countries" value={c.code} /> {c.name}</label>)}</div>
       <p><label><input type="checkbox" name="perishable" /> Fresh gift (flowers, cakes: no standard delivery)</label> <label><input type="checkbox" name="same" /> Can be delivered same day</label> <label><input type="checkbox" name="approved" /> Approve now</label></p>
       <button className="btn">Add gift</button></form> : <p className="no">Add a supplier first.</p>}

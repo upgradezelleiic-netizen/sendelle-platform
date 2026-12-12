@@ -51,7 +51,7 @@ create table suppliers (
   currency char(3) not null,
   payout_method text not null check (payout_method in ('paystack_transfer','wise','bank_manual')),
   payout_details_ref text,           -- reference into a secrets store, never raw bank details here
-  integration text not null default 'portal' check (integration in ('portal','api')),
+  integration text not null default 'portal' constraint suppliers_integration_check check (integration in ('portal','api','cj','lulu')),
   integration_config jsonb,
   status text not null default 'pending' check (status in ('pending','approved','suspended')),
   created_at timestamptz not null default now()
@@ -72,6 +72,7 @@ create table supplier_offers (
   supplier_id uuid not null references suppliers,
   cost_minor bigint not null check (cost_minor >= 0),
   currency char(3) not null, stock int, active boolean not null default true,
+  supplier_ref jsonb,                -- the supplier's own product code(s), e.g. {"vid":"..."} for CJ
   unique (product_id, supplier_id)
 );
 create table offer_destinations (

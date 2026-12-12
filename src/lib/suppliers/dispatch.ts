@@ -1,9 +1,11 @@
 import { createHmac } from 'node:crypto';
 import { query } from '../server';
+import { cj } from './cj';
+import { lulu } from './lulu';
 
 export interface SupplierOrderPayload {
   orderNumber: string;
-  items: { name: string; qty: number; options?: unknown }[];
+  items: { name: string; qty: number; options?: unknown; supplierRef?: any }[];
   recipient: { name: string; phone?: string; address: string; city: string; country: string };
   method: string; deliverOn: string | null;
   personalization: unknown;
@@ -35,7 +37,7 @@ const api: SupplierAdapter = {
   },
 };
 
-const adapters: Record<string, SupplierAdapter> = { portal, api };
+const adapters: Record<string, SupplierAdapter> = { portal, api, cj, lulu };
 
 /** Submits queued supplier orders for one order, or all due ones when no id is given. Safe to call repeatedly. */
 export async function dispatchQueued(orderId?: string) {
@@ -51,7 +53,7 @@ export async function dispatchQueued(orderId?: string) {
     if (!claimed.length) continue;
     try {
       const items = await query(
-        `select oi.name, oi.qty, oi.options from order_items oi join supplier_offers f on f.id = oi.offer_id where oi.order_id = $1 and f.supplier_id = $2`, [o.id, sup.id]);
+        `select oi.name, oi.qty, oi.options, f.supplier_ref as "supplierRef" from order_items oi join supplier_offers f on f.id = oi.offer_id where oi.order_id = $1 and f.supplier_id = $2`, [o.id, sup.id]);
       const { externalRef } = await adapters[sup.integration].submit({
         orderNumber: o.number, items, recipient: { ...o.recipient, city: o.city, country: o.country_code },
         method: o.method, deliverOn: o.deliver_on, personalization: o.personalization,

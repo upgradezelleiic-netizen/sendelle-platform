@@ -32,10 +32,20 @@ export async function saveCategoryMargin(f: FormData) {
   await audit(a.id, 'category_margins', { category: cat, margin_bps: bps }); revalidatePath('/admin/pricing');
 }
 
+/** Parses an optional JSON box. Rejects anything that looks like a secret: keys live in Vercel, never here. */
+function jsonField(f: FormData, k: string): object | null {
+  const t = v(f, k); if (!t) return null;
+  let o: any; try { o = JSON.parse(t); } catch { throw new Error('That box must be valid JSON, for example {"fromCountryCode":"US"}'); }
+  if (!o || typeof o !== 'object' || Array.isArray(o)) throw new Error('That box must be a JSON object');
+  if (/key|secret|token|password/i.test(JSON.stringify(Object.keys(o)))) throw new Error('Do not put keys or passwords here. Add them in Vercel environment variables.');
+  return o;
+}
+const INTEGRATIONS = ['portal', 'api', 'cj', 'lulu'];
 export async function addSupplier(f: FormData) {
   await requireAdmin();
-  await query('insert into suppliers (name, country_code, currency, payout_method, integration, status) values ($1,$2,$3,$4,$5,$6)',
-    [v(f, 'name'), v(f, 'country') || null, cur(f), v(f, 'payout'), v(f, 'integration'), 'pending']);
+  if (!INTEGRATIONS.includes(v(f, 'integration'))) throw new Error('Unknown integration');
+  await query('insert into suppliers (name, country_code, currency, payout_method, integration, status, integration_config) values ($1,$2,$3,$4,$5,$6,$7)',
+    [v(f, 'name'), v(f, 'country') || null, cur(f), v(f, 'payout'), v(f, 'integration'), 'pending', jsonField(f, 'config') && JSON.stringify(jsonField(f, 'config'))]);
   revalidatePath('/admin/suppliers');
 }
 export async function setSupplierStatus(f: FormData) {
@@ -53,8 +63,9 @@ export async function addProduct(f: FormData) {
   const margin = v(f, 'margin') ? Math.round(num(f, 'margin') * 100) : null;
   const [p] = await query('insert into products (name, category, description, perishable, same_day_capable, margin_bps_override, approved) values ($1,$2,$3,$4,$5,$6,$7) returning id',
     [v(f, 'name'), v(f, 'category').toLowerCase(), v(f, 'description') || null, f.has('perishable'), f.has('same'), margin, f.has('approved')]);
-  const [o] = await query('insert into supplier_offers (product_id, supplier_id, cost_minor, currency, stock) values ($1,$2,$3,$4,$5) returning id',
-    [p.id, sup.id, Math.round(num(f, 'cost') * 100), String(sup.currency).trim(), v(f, 'stock') ? Math.round(num(f, 'stock')) : null]);
+  const ref = jsonField(f, 'ref');
+  const [o] = await query('insert into supplier_offers (product_id, supplier_id, cost_minor, currency, stock, supplier_ref) values ($1,$2,$3,$4,$5,$6) returning id',
+    [p.id, sup.id, Math.round(num(f, 'cost') * 100), String(sup.currency).trim(), v(f, 'stock') ? Math.round(num(f, 'stock')) : null, ref ? JSON.stringify(ref) : null]);
   for (const c of countries) await query('insert into offer_destinations (offer_id, country_code) values ($1,$2) on conflict do nothing', [o.id, c]);
   await logAdmin(adm.id, 'product.add', { name: v(f, 'name') });
   revalidatePath('/admin/products');
@@ -118,7 +129,8 @@ export async function editProduct(f: FormData) {
   const margin = v(f, 'margin') ? Math.round(num(f, 'margin') * 100) : null;
   await query('update products set name=$2, category=$3, description=$4, perishable=$5, same_day_capable=$6, margin_bps_override=$7, images=$8 where id=$1',
     [id, v(f, 'name'), v(f, 'category').toLowerCase(), v(f, 'description') || null, f.has('perishable'), f.has('same'), margin, v(f, 'images').split(/\s+/).filter((u) => /^https:\/\//.test(u))]);
-  await query('update supplier_offers set cost_minor=$2, stock=$3, active=$4 where product_id=$1', [id, Math.round(num(f, 'cost') * 100), v(f, 'stock') ? Math.round(num(f, 'stock')) : null, f.has('active')]);
+  const ref = jsonField(f, 'ref');
+  await query('update supplier_offers set cost_minor=$2, stock=$3, active=$4, supplier_ref=$5 where product_id=$1', [id, Math.round(num(f, 'cost') * 100), v(f, 'stock') ? Math.round(num(f, 'stock')) : null, f.has('active'), ref ? JSON.stringify(ref) : null]);
   const countries = f.getAll('countries').map(String);
   if (countries.length) {
     await query('delete from offer_destinations where offer_id in (select id from supplier_offers where product_id = $1)', [id]);
@@ -128,7 +140,9 @@ export async function editProduct(f: FormData) {
 }
 export async function editSupplier(f: FormData) {
   const a = await requireAdmin();
-  await query('update suppliers set name=$2, currency=$3, payout_method=$4, integration=$5 where id=$1', [v(f, 'id'), v(f, 'name'), cur(f), v(f, 'payout'), v(f, 'integration')]);
+  if (!INTEGRATIONS.includes(v(f, 'integration'))) throw new Error('Unknown integration');
+  const cfg = jsonField(f, 'config');
+  await query('update suppliers set name=$2, currency=$3, payout_method=$4, integration=$5, integration_config=$6 where id=$1', [v(f, 'id'), v(f, 'name'), cur(f), v(f, 'payout'), v(f, 'integration'), cfg ? JSON.stringify(cfg) : null]);
   await logAdmin(a.id, 'supplier.edit', { id: v(f, 'id'), name: v(f, 'name') }); revalidatePath('/admin/suppliers');
 }
 /** Same delivery price for every active city of a country (a starting point you can then fine-tune per city). */
