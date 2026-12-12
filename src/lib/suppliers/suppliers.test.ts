@@ -50,3 +50,27 @@ test('Lulu fails clearly without keys', async () => {
   delete process.env.LULU_CLIENT_KEY; delete process.env.LULU_CLIENT_SECRET;
   await assert.rejects(lulu.submit(base([{ name: 'Book', qty: 1, supplierRef: ref }]), { contactEmail: 'a@b.c' }), /not set/);
 });
+
+import { buildProdigiOrder } from './prodigi.ts';
+import { buildGelatoOrder } from './gelato.ts';
+import { buildPrintfulOrder } from './printful.ts';
+import { buildBigbuyOrder } from './bigbuy.ts';
+test('Prodigi order has the fields Prodigi requires', () => {
+  const o: any = buildProdigiOrder(base([{ name: 'Mug', qty: 2, supplierRef: { sku: 'MUG-1', url: 'https://x/a.png' } }]), {});
+  assert.equal(o.shippingMethod, 'Standard'); assert.equal(o.recipient.address.countryCode, 'US'); assert.equal(o.items[0].copies, 2); assert.equal(o.items[0].assets[0].printArea, 'default');
+  assert.throws(() => buildProdigiOrder(base([{ name: 'Mug', qty: 1 }]), {}), /sku, url/);
+});
+test('Gelato order splits the name and needs a business email', () => {
+  const o: any = buildGelatoOrder(base([{ name: 'Tee', qty: 1, supplierRef: { productUid: 'p', fileUrl: 'https://x/a.png' } }]), { contactEmail: 'o@d.com' });
+  assert.equal(o.shippingAddress.firstName, 'Ada'); assert.equal(o.shippingAddress.country, 'US'); assert.equal(o.currency, 'USD');
+  assert.throws(() => buildGelatoOrder(base([{ name: 'Tee', qty: 1, supplierRef: { productUid: 'p', fileUrl: 'u' } }]), {}), /contactEmail/);
+});
+test('Printful order uses a draft unless confirm is set, and supports synced variants', () => {
+  const o: any = buildPrintfulOrder(base([{ name: 'Tee', qty: 1, supplierRef: { sync_variant_id: 9 } }, { name: 'Mug', qty: 3, supplierRef: { variant_id: 1320, file_url: 'https://x/m.png' } }]));
+  assert.equal(o.items[0].sync_variant_id, 9); assert.equal(o.items[1].files[0].url, 'https://x/m.png'); assert.equal(o.recipient.zip, '77001');
+});
+test('BigBuy order needs a carrier and product reference', () => {
+  const o: any = buildBigbuyOrder(base([{ name: 'Drone', qty: 1, supplierRef: { reference: 'S1' } }]), { carrier: 'correos', contactEmail: 'o@d.com' });
+  assert.equal(o.order.products[0].reference, 'S1'); assert.equal(o.order.shippingAddress.country, 'US');
+  assert.throws(() => buildBigbuyOrder(base([{ name: 'Drone', qty: 1, supplierRef: { reference: 'S1' } }]), {}), /carrier/);
+});

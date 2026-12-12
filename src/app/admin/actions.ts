@@ -40,7 +40,7 @@ function jsonField(f: FormData, k: string): object | null {
   if (/key|secret|token|password/i.test(JSON.stringify(Object.keys(o)))) throw new Error('Do not put keys or passwords here. Add them in Vercel environment variables.');
   return o;
 }
-const INTEGRATIONS = ['portal', 'api', 'cj', 'lulu'];
+const INTEGRATIONS = ['portal', 'api', 'cj', 'lulu', 'prodigi', 'gelato', 'printful', 'bigbuy'];
 export async function addSupplier(f: FormData) {
   await requireAdmin();
   if (!INTEGRATIONS.includes(v(f, 'integration'))) throw new Error('Unknown integration');

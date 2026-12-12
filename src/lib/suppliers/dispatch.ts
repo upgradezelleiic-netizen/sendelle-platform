@@ -2,6 +2,10 @@ import { createHmac } from 'node:crypto';
 import { query } from '../server';
 import { cj } from './cj';
 import { lulu } from './lulu';
+import { prodigi } from './prodigi';
+import { gelato } from './gelato';
+import { printful } from './printful';
+import { bigbuy } from './bigbuy';
 
 export interface SupplierOrderPayload {
   orderNumber: string;
@@ -37,7 +41,7 @@ const api: SupplierAdapter = {
   },
 };
 
-const adapters: Record<string, SupplierAdapter> = { portal, api, cj, lulu };
+const adapters: Record<string, SupplierAdapter> = { portal, api, cj, lulu, prodigi, gelato, printful, bigbuy };
 
 /** Submits queued supplier orders for one order, or all due ones when no id is given. Safe to call repeatedly. */
 export async function dispatchQueued(orderId?: string) {

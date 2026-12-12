@@ -51,7 +51,7 @@ create table suppliers (
   currency char(3) not null,
   payout_method text not null check (payout_method in ('paystack_transfer','wise','bank_manual')),
   payout_details_ref text,           -- reference into a secrets store, never raw bank details here
-  integration text not null default 'portal' constraint suppliers_integration_check check (integration in ('portal','api','cj','lulu')),
+  integration text not null default 'portal' constraint suppliers_integration_check check (integration in ('portal','api','cj','lulu','prodigi','gelato','printful','bigbuy')),
   integration_config jsonb,
   status text not null default 'pending' check (status in ('pending','approved','suspended')),
   created_at timestamptz not null default now()
