@@ -195,3 +195,12 @@ details.panel summary{list-style:none}details.panel summary::-webkit-details-mar
 
 .adm-side,.adm-main{min-width:0;max-width:100%}.adm-nav{max-width:100%}.panel,.kpi{overflow-wrap:anywhere}.panel table.t{min-width:520px}
 html,body{max-width:100%;overflow-x:clip}
+
+/* Phone safety: any table scrolls inside itself instead of widening the page */
+@media (max-width:760px){
+  table.t{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;white-space:nowrap}
+  table.t td,table.t th{white-space:normal;min-width:90px}
+  .panel table.t{min-width:0}
+  input,select,textarea{max-width:100%}
+  .row,.inline{flex-wrap:wrap}
+}
