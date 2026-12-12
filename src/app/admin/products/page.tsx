@@ -1,3 +1,4 @@
+import { CATEGORIES } from '@/lib/categories';
 import { loadSettings, query } from '@/lib/server';
 import { sellPriceKobo, type Currency } from '@/lib/pricing';
 import { naira } from '@/lib/format';
@@ -28,7 +29,7 @@ export default async function Products({ searchParams }: { searchParams: Promise
             <span><span className="note">Cost {cur} {(Number(p.cost_minor ?? 0) / 100).toFixed(2)} → sells for </span><b>{price || '-'}</b> <span className={'pill ' + (p.approved ? 'ok' : 'warn')}>{p.approved ? 'Approved' : 'Pending'}</span></span>
           </summary>
           <form action={editProduct} style={{ marginTop: 12 }}><input type="hidden" name="id" value={p.id} />
-            <div className="inline"><label className="fld">Name<input name="name" defaultValue={p.name} required /></label><label className="fld">Category<input name="category" defaultValue={p.category} required /></label>
+            <div className="inline"><label className="fld">Name<input name="name" defaultValue={p.name} required /></label><label className="fld">Category<select name="category" defaultValue={p.category} required>{!CATEGORIES.some((c) => c.id === p.category) && <option value={p.category}>{p.category}</option>}{CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select></label>
               <label className="fld">Supplier cost ({cur})<input name="cost" type="number" step="0.01" min="0" defaultValue={(Number(p.cost_minor ?? 0) / 100).toFixed(2)} required /></label>
               <label className="fld">Stock (blank = unlimited)<input name="stock" type="number" min="0" defaultValue={p.stock ?? ''} /></label>
               <label className="fld">Own margin %<input name="margin" type="number" step="0.01" min="0" defaultValue={p.margin_bps_override != null ? p.margin_bps_override / 100 : ''} /></label></div>
@@ -42,7 +43,7 @@ export default async function Products({ searchParams }: { searchParams: Promise
     })}
     {!prods.length && <div className="empty">No products yet. Add your first gift below.</div>}
     {sup.length ? <form action={addProduct} className="box"><h3>Add a gift</h3>
-      <div className="inline"><label className="fld">Name<input name="name" required /></label><label className="fld">Category<input name="category" required placeholder="flowers, cakes, hampers..." /></label>
+      <div className="inline"><label className="fld">Name<input name="name" required /></label><label className="fld">Category<select name="category" required defaultValue="">{<option value="" disabled>Choose…</option>}{CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select></label>
         <label className="fld">Supplier<select name="supplier">{sup.map((x) => <option key={x.id} value={x.id}>{x.name} ({String(x.currency).trim()})</option>)}</select></label>
         <label className="fld">Supplier cost (in their currency)<input name="cost" type="number" step="0.01" min="0" required /></label>
         <label className="fld">Stock (blank = unlimited)<input name="stock" type="number" min="0" /></label>

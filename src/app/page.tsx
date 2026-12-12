@@ -3,16 +3,14 @@ import { listDeliverable } from '@/lib/catalog';
 import { getDest } from '@/lib/dest';
 import { getUser } from '@/lib/auth';
 import { COUNTRIES, POPULAR, flag } from '@/lib/countries';
+import { CATEGORIES } from '@/lib/categories';
 import GiftCard from '@/components/GiftCard';
 import DestinationChips from '@/components/DestinationChips';
 
-const CATS: [string, string, string][] = [
-  ['flowers', 'Flowers', '💐'], ['cakes', 'Cakes', '🎂'], ['chocolates', 'Chocolates', '🍫'], ['hampers', 'Hampers', '🧺'], ['beauty', 'Beauty', '💄'], ['jewelry', 'Jewelry', '💍'],
-  ['custom', 'Personalised', '✨'], ['plush', 'Teddies', '🧸'], ['balloons', 'Balloons', '🎈'], ['baby', 'Baby', '🍼'], ['home', 'Home', '🕯️'],
-];
+const CATS: [string, string, string][] = CATEGORIES.map((c) => [c.id, c.label, c.emoji]);
 const OCC: [string, string, string][] = [
-  ['Birthday', '🎉', 'cakes'], ['Anniversary', '❤️', 'flowers'], ["Valentine's Day", '💝', 'chocolates'], ["Mother's Day", '🌷', 'flowers'],
-  ['Graduation', '🎓', 'hampers'], ['New baby', '👶', 'baby'], ['Get well', '🌼', 'hampers'], ['Thank you', '🙏', 'chocolates'],
+  ['Birthday', '🎉', 'food'], ['Anniversary', '❤️', 'flowers'], ["Valentine's Day", '💝', 'valentine-women'], ["Mother's Day", '🌷', 'flowers'],
+  ['Graduation', '🎓', 'books'], ['Love and apology', '💌', 'letters'], ['Get well', '🌼', 'food'], ['Thank you', '🙏', 'custom'],
 ];
 const FAQ: [string, string][] = [
   ['Why can I only see some gifts?', 'We only show gifts that a local partner can really deliver to the country and city you picked. If something is on screen, it can reach them, and the price shown includes delivery to that city.'],
@@ -48,7 +46,7 @@ export default async function Home() {
       <form className="finder2" action="/shop" aria-label="Gift finder">
         <div><h2>Find the perfect gift</h2><p>For {d.city}, {country}</p></div>
         <label className="fld">What kind of gift?<select name="cat" defaultValue=""><option value="">Anything</option>{CATS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
-        <label className="fld">Your budget<select name="budget" defaultValue=""><option value="">Any budget</option><option value="30000">Up to ₦30,000</option><option value="60000">Up to ₦60,000</option><option value="100000">Up to ₦100,000</option><option value="200000">Up to ₦200,000</option></select></label>
+        <label className="fld">Your budget<select name="budget" defaultValue=""><option value="">Any budget</option><option value="30000">Up to ₦30,000</option><option value="40000">Up to ₦40,000</option><option value="60000">Up to ₦60,000</option><option value="100000">Up to ₦100,000</option><option value="200000">Up to ₦200,000</option></select></label>
         <button className="btn">Show me gifts</button>
       </form>
 

@@ -20,7 +20,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <Providers><Header country={d.country} city={d.city} signedIn={!!u} admin={u?.role === 'admin'} />{children}
         <footer><div className="wrap fgrid">
           <div><img className="flogo" src="/logo-tagline.png" alt="Deedee Gifts. Give More. Spread Happiness." /><p>Send something wonderful to the people you love, anywhere we deliver. You pay in naira.</p></div>
-          <div><b>Shop</b><a href="/shop">All gifts</a><a href="/shop?cat=flowers">Flowers</a><a href="/shop?cat=cakes">Cakes</a><a href="/shop?cat=hampers">Hampers</a></div>
+          <div><b>Shop</b><a href="/shop">All gifts</a><a href="/shop?cat=flowers">Flowers</a><a href="/shop?cat=food">Food and Drinks</a><a href="/shop?cat=custom">Customized Gifts</a></div>
           <div><b>Your account</b><a href="/account">Orders &amp; tracking</a><a href="/account?tab=dates">Important dates</a><a href="/signup">Create an account</a></div>
           <div><b>Help</b><a href="https://wa.me/2349035206681" target="_blank" rel="noopener noreferrer">Chat on WhatsApp</a><a href="/#how">How it works</a><a href="/#faq">Questions</a></div>
         </div><div className="wrap fine">Prices are in Nigerian naira (NGN) and include delivery to your chosen city. We only show gifts that can be delivered to the destination you pick.</div></footer>
