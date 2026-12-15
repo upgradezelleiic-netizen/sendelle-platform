@@ -23,9 +23,9 @@ export default async function StoreFront({ sp, base, hero }: { sp: ShopParams; b
     <>
       {hero && (
         <section className="wrap shero">
-          <div className="shero-l">
+          <div className="shero-l"><span className="spark s1" aria-hidden="true">✦</span><span className="spark s2" aria-hidden="true">✦</span><span className="spark s3" aria-hidden="true">♥</span>
             <div className="eyebrow">Give more. Spread happiness.</div>
-            <h1>Send a gift.<br /><em>Make their day.</em></h1>
+            <h1>Send a gift.<br /><em className="shimmer">Make their day.</em></h1>
             <p>Birthdays, anniversaries, apologies and small wins. Pick a gift, tell us where it is going, and we deliver it with your note.</p>
             <a href="#gifts" className="shero-go">Find their something special <Arrow /></a>
           </div>

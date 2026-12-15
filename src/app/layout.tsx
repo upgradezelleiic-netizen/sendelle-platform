@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Providers from '@/components/Providers';
 import Header from '@/components/Header';
 import WhatsApp from '@/components/WhatsApp';
+import Effects from '@/components/Effects';
 import { getUser } from '@/lib/auth';
 import './globals.css';
 
@@ -15,6 +16,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <link rel="preconnect" href="https://fonts.googleapis.com" />
       <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet" />
     </head><body>
+      <div className="sprog" aria-hidden="true" /><Effects />
       <Providers><Header signedIn={!!u} admin={u?.role === 'admin'} />{children}
         <footer><div className="wrap fgrid">
           <div><img className="flogo" src="/logo-tagline.png" alt="Deedee Gifts. Give More. Spread Happiness." /><p>Send something wonderful to the people you love. Pay in naira by bank transfer and track every step.</p></div>

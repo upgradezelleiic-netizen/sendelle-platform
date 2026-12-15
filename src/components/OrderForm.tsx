@@ -15,7 +15,7 @@ const Pin = () => <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="t
 
 function Copy({ text, label }: { text: string; label: string }) {
   const [done, setDone] = useState(false);
-  return <button type="button" className="copy" aria-label={`Copy ${label}`} onClick={async () => {
+  return <button type="button" className={'copy' + (done ? ' done' : '')} aria-label={`Copy ${label}`} onClick={async () => {
     try { await navigator.clipboard.writeText(text); setDone(true); setTimeout(() => setDone(false), 1600); } catch {}
   }}>{done ? 'Copied' : 'Copy'}</button>;
 }
@@ -36,7 +36,7 @@ export default function OrderForm({ product, bank, prefill, countries }: Props) 
       <div className="osec">
         <h3><span aria-hidden="true">🎁</span> Your order</h3>
         <div className="qtyrow"><span>Quantity</span>
-          <div className="qty"><button type="button" onClick={() => setQty(Math.max(1, qty - 1))} aria-label="One fewer">−</button><b aria-live="polite">{qty}</b><button type="button" onClick={() => setQty(Math.min(50, qty + 1))} aria-label="One more">+</button></div>
+          <div className="qty"><button type="button" onClick={() => setQty(Math.max(1, qty - 1))} aria-label="One fewer">−</button><b key={qty} aria-live="polite">{qty}</b><button type="button" onClick={() => setQty(Math.min(50, qty + 1))} aria-label="One more">+</button></div>
         </div>
       </div>
 

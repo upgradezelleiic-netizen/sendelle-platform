@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { getUser } from '@/lib/auth';
 import { getOrderByNumber, STATUS_LABEL, STEPS, WHATSAPP } from '@/lib/store';
 import { naira2 } from '@/lib/format';
+import Confetti from '@/components/Confetti';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,7 +23,7 @@ export default async function TrackOrder({ params, searchParams }: { params: Pro
   return (
     <main className="wrap page track">
       {fresh && o.status === 'awaiting_payment' ? (
-        <section className="placed">
+        <section className="placed"><Confetti />
           <div className="tick" aria-hidden="true">✓</div>
           <h1>Order placed</h1>
           <p>Thank you, {o.senderName.split(' ')[0]}. We have received your order and payment screenshot.</p>

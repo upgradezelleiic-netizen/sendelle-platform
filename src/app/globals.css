@@ -417,3 +417,110 @@ fieldset.bare{border:0;margin:0;padding:0;min-width:0}
 .mv{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.mv input{height:36px;border-radius:999px;border:1px solid var(--line);padding:0 12px;min-width:0;background:var(--bg)}
 .gorder .more{flex-basis:100%}.gorder .more .inline{margin-top:8px}
 @media(max-width:480px){.bankbox{padding:14px}.bankbox dl{grid-template-columns:minmax(0,1fr);gap:2px}.bankbox dt{margin-top:8px}.acct{font-size:1.2rem}}
+
+/* ===================== Effects ===================== */
+/* Everything moving lives under prefers-reduced-motion: no-preference, so it switches off on devices that ask for less motion. */
+.confetti{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:100}
+.sprog{position:fixed;top:0;left:0;right:0;height:3px;z-index:60;transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(90deg,var(--accent),var(--brand),#ff5c8a);pointer-events:none}
+.top{transition:background-color .3s,box-shadow .3s,backdrop-filter .3s}
+.scrolled .top{background:color-mix(in srgb,var(--bg) 80%,transparent);-webkit-backdrop-filter:saturate(1.6) blur(14px);backdrop-filter:saturate(1.6) blur(14px);box-shadow:0 8px 28px rgba(30,5,70,.09);border-bottom-color:transparent}
+.shero-l{position:relative;overflow:hidden;isolation:isolate}
+.spark{position:absolute;z-index:-1;color:var(--accent);opacity:.55;pointer-events:none;font-size:1.1rem}
+.spark.s1{top:14%;right:12%}.spark.s2{bottom:20%;right:28%;font-size:.8rem;color:#fff}.spark.s3{top:58%;right:8%;color:#ff8fb1;font-size:1.3rem}
+.btn,.pbtn,.gcall{position:relative;overflow:hidden;isolation:isolate}
+.pcard{position:relative;isolation:isolate}
+
+@media (prefers-reduced-motion:no-preference){
+  html{scroll-behavior:smooth}
+  /* scroll reveal: only when the effects script is running (.fx), so content never stays hidden */
+  .fx .rv{opacity:0;transform:translateY(22px) scale(.985);transition:opacity .65s cubic-bezier(.2,.75,.2,1) var(--d,0ms),transform .65s cubic-bezier(.2,.75,.2,1) var(--d,0ms)}
+  .fx .rv.in{opacity:1;transform:none}
+  /* page enter */
+  main,.adm-main{animation:pagein .5s cubic-bezier(.2,.75,.2,1) both}
+  @keyframes pagein{from{opacity:0;transform:translateY(10px)}}
+  /* reading progress */
+  @supports (animation-timeline:scroll()){.sprog{animation:sprog linear both;animation-timeline:scroll(root)}@keyframes sprog{to{transform:scaleX(1)}}}
+
+  /* hero */
+  .shero-l{background:linear-gradient(135deg,var(--hero-c),var(--hero-b),var(--hero-a),var(--hero-b));background-size:300% 300%;animation:heroflow 14s ease-in-out infinite}
+  @keyframes heroflow{50%{background-position:100% 50%}}
+  .shero-l::before{content:'';position:absolute;z-index:-1;width:340px;height:340px;right:-120px;top:-140px;border-radius:50%;background:radial-gradient(circle,rgba(255,201,40,.28),transparent 65%);animation:glow 9s ease-in-out infinite alternate}
+  @keyframes glow{to{transform:translate(-60px,80px) scale(1.15)}}
+  .spark{animation:floaty 6s ease-in-out infinite}.spark.s2{animation-duration:7.5s;animation-delay:-2s}.spark.s3{animation-duration:5.2s;animation-delay:-1s}
+  @keyframes floaty{0%,100%{transform:translateY(0) rotate(0);opacity:.35}50%{transform:translateY(-14px) rotate(18deg);opacity:.9}}
+  .shimmer{background:linear-gradient(100deg,var(--accent) 20%,#fff3c4 40%,var(--accent) 60%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent!important;animation:shine 4.5s linear infinite}
+  @keyframes shine{to{background-position:-250% 0}}
+  .shero-r img{animation:kenburns 18s ease-in-out infinite alternate}
+  @keyframes kenburns{to{transform:scale(1.08) translate(-1.5%,-1%)}}
+  .shero-go svg{transition:transform .3s}.shero-go:hover svg{transform:translateX(5px)}
+
+  /* product cards */
+  .pcard{transition:transform .35s cubic-bezier(.2,.75,.2,1),box-shadow .35s,border-color .35s}
+  .pcard::after{content:'';position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:inherit;opacity:0;transition:opacity .3s;
+    background:radial-gradient(260px circle at var(--mx,50%) var(--my,30%),color-mix(in srgb,var(--brand) 16%,transparent),transparent 60%)}
+  .pcard:hover{transform:translateY(-6px);box-shadow:0 22px 44px -18px color-mix(in srgb,var(--brand) 55%,transparent);border-color:color-mix(in srgb,var(--brand) 30%,var(--line))}
+  .pcard:hover::after{opacity:1}
+  .pcard:active{transform:translateY(-2px) scale(.985)}
+  .pimg img{transition:transform .6s cubic-bezier(.2,.75,.2,1)}.pcard:hover .pimg img{transform:scale(1.07)}
+  .pimg{background:linear-gradient(110deg,#efe9f7 30%,#faf7fe 50%,#efe9f7 70%);background-size:220% 100%;animation:skel 1.3s linear 5}
+  @keyframes skel{to{background-position:-220% 0}}
+  .pbtn{transition:background-color .25s,color .25s,transform .15s}.pbtn svg{transition:transform .3s}.pbtn:hover svg,.pcard:hover .pbtn svg{transform:translateX(4px)}
+  .ptag,.pcount{transition:transform .3s}.pcard:hover .ptag{transform:translateY(-2px)}
+
+  /* buttons: light sweep + press */
+  .btn,.pbtn,.chip,.copy,.qty button,.scats a,.seg a,.tabs a,.dchip{transition:transform .15s,background-color .25s,color .25s,box-shadow .25s,border-color .25s}
+  .btn:active,.pbtn:active,.chip:active,.copy:active,.qty button:active,.scats a:active,.seg a:active,.tabs a:active{transform:scale(.95)}
+  .btn::after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.38) 50%,transparent 70%);transform:translateX(-120%);transition:transform .7s}
+  .btn:hover::after{transform:translateX(120%)}
+  .btn:hover{box-shadow:0 10px 24px -10px color-mix(in srgb,var(--brand) 70%,transparent)}
+  .btn.big::after,.shero-go{animation:none}
+  .ordform .btn.big::after{animation:sweep 3.2s ease-in-out 1.5s infinite}
+  @keyframes sweep{0%,60%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
+  .scats a:hover,.chip:hover{transform:translateY(-2px)}
+  .scats a.on{box-shadow:0 8px 18px -8px color-mix(in srgb,var(--hero-c) 80%,transparent)}
+  .seg a.on{animation:pop .35s cubic-bezier(.3,1.6,.5,1)}
+  @keyframes pop{from{transform:scale(.9)}}
+
+  /* order form */
+  .heart{display:inline-block;animation:beat 1.6s ease-in-out infinite}
+  @keyframes beat{0%,40%,100%{transform:scale(1)}15%{transform:scale(1.25)}30%{transform:scale(1.1)}}
+  .osec h3>span:first-child:not(.heart),.osec h3>svg{transition:transform .3s}.osec:hover h3>span:first-child:not(.heart),.osec:hover h3>svg{transform:rotate(-8deg) scale(1.15)}
+  .ordform input:focus,.ordform select:focus,.ordform textarea:focus{transition:box-shadow .25s,border-color .25s}
+  .drop{transition:border-color .3s,background-color .3s,transform .2s}
+  .drop:hover{background:color-mix(in srgb,var(--brand) 6%,var(--paper));transform:translateY(-2px)}
+  .drop:not(.has) b{animation:nudge 2.4s ease-in-out infinite}
+  @keyframes nudge{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+  .drop.has img{animation:popin .45s cubic-bezier(.3,1.5,.5,1)}
+  @keyframes popin{from{opacity:0;transform:scale(.85)}}
+  .copy.done{background:var(--good);color:#fff;border-color:transparent;animation:pop .35s cubic-bezier(.3,1.6,.5,1)}
+  .bankbox{background-image:linear-gradient(120deg,transparent 40%,color-mix(in srgb,var(--brand) 7%,transparent) 50%,transparent 60%);background-size:250% 100%;animation:bankshine 6s linear infinite}
+  @keyframes bankshine{to{background-position:-250% 0}}
+  .qty b{display:inline-block;animation:pop .3s}
+  .srow.tot b{transition:color .3s}
+
+  /* order placed + tracking */
+  .placed .tick{position:relative;animation:tickin .6s cubic-bezier(.3,1.6,.5,1) both .1s}
+  .placed .tick::after{content:'';position:absolute;inset:0;border-radius:50%;border:3px solid var(--good);animation:ripple 1.6s ease-out .4s 2}
+  @keyframes tickin{from{transform:scale(0) rotate(-45deg)}}
+  @keyframes ripple{to{transform:scale(2.2);opacity:0}}
+  .tsteps li.done::after{transform-origin:top;animation:fill .7s ease-out both}
+  @keyframes fill{from{transform:scaleY(0)}}
+  .tsteps li.cur::before{animation:curpulse 1.8s ease-in-out infinite}
+  @keyframes curpulse{50%{box-shadow:0 0 0 9px color-mix(in srgb,var(--good) 10%,transparent)}}
+  .ordernum b{background:linear-gradient(90deg,var(--brand),#ff5c8a,var(--brand));background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 5s linear infinite}
+
+  /* misc */
+  .wa{animation:waring 3.5s ease-out 2s infinite}
+  @keyframes waring{0%{box-shadow:0 6px 18px rgba(0,0,0,.28),0 0 0 0 rgba(37,211,102,.55)}70%,100%{box-shadow:0 6px 18px rgba(0,0,0,.28),0 0 0 18px rgba(37,211,102,0)}}
+  .wa:hover{transform:translateY(-3px) scale(1.04)}.wa{transition:transform .2s}
+  details.faq{transition:border-color .3s,box-shadow .3s}details.faq[open]{border-color:color-mix(in srgb,var(--brand) 35%,var(--line));box-shadow:0 12px 30px -18px color-mix(in srgb,var(--brand) 60%,transparent)}
+  details.faq[open] p{animation:pagein .4s ease both}
+  .step{transition:transform .3s,box-shadow .3s}.step:hover{transform:translateY(-4px);box-shadow:0 18px 36px -20px color-mix(in srgb,var(--brand) 60%,transparent)}
+  .step::before{transition:transform .4s cubic-bezier(.3,1.6,.5,1)}.step:hover::before{transform:scale(1.15) rotate(-8deg)}
+  .gallery img{transition:transform .5s}
+  .gcall{transition:transform .2s,box-shadow .25s}.gcall:hover{transform:translateY(-3px);box-shadow:0 14px 28px -16px color-mix(in srgb,var(--brand) 60%,transparent)}
+  .gcall.hot b{animation:beat 1.8s ease-in-out infinite;display:inline-block}
+  .logoimg img{transition:transform .4s cubic-bezier(.3,1.6,.5,1)}.logoimg:hover img{transform:rotate(-4deg) scale(1.06)}
+  .navl{background:linear-gradient(currentColor,currentColor) 0 100%/0 2px no-repeat;transition:background-size .3s}.navl:hover{background-size:100% 2px}
+}
+::selection{background:color-mix(in srgb,var(--brand) 25%,transparent)}
