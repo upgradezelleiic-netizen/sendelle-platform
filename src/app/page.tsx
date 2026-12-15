@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import StoreFront, { type ShopParams } from '@/components/StoreFront';
+import { getUser } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,7 +16,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sho
   const sp = await searchParams;
   return (
     <main>
-      <StoreFront sp={sp} base="/" hero />
+      <StoreFront sp={sp} base="/" hero admin={(await getUser())?.role === 'admin'} />
       <div className="wrap">
         <section className="sec" id="how"><h2>How it works</h2>
           <div className="steps">

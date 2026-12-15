@@ -588,3 +588,26 @@ fieldset.bare{border:0;margin:0;padding:0;min-width:0}
   .capswarn{animation:pop .3s}
   .auth-side li{transition:transform .3s,background-color .3s}.auth-side li:hover{transform:translateX(6px);background:rgba(255,255,255,.12)}
 }
+
+/* admin: who is signed in + sign out, visible on phones too */
+.adm-who{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}
+.adm-acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.adm-acts form{margin:0}
+.adm-acts .chip{text-decoration:none;font-size:.85rem;padding:6px 12px}
+.chip.out{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 35%,var(--line))}
+@media(max-width:900px){
+  .adm-me{display:flex!important;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:4px 4px 10px;word-break:normal}
+  .adm-who b{font-size:.95rem}.adm-who .note{font-size:.78rem}
+  .adm-acts{margin-top:0}
+}
+
+/* admin bar on the store + empty shop */
+.adminbar{display:flex;justify-content:space-between;align-items:center;gap:8px 12px;flex-wrap:wrap;margin-top:12px;padding:10px 14px;border-radius:16px;background:#fff4d6;border:1px solid #f5c451;color:#6b4a00;font-size:.88rem;font-weight:600;max-width:1168px}
+.adminbar>span:last-child{display:flex;gap:6px;flex-wrap:wrap}.adminbar .chip{text-decoration:none;background:#fff;font-size:.84rem}
+@media(max-width:600px){.adminbar{margin:12px 14px 0}}
+.shopempty{margin-top:22px;text-align:center;background:var(--paper);border:1px solid var(--line);border-radius:24px;padding:30px 20px;display:flex;flex-direction:column;align-items:center;gap:10px;box-shadow:0 24px 60px -40px color-mix(in srgb,var(--brand) 60%,transparent)}
+.shopempty h3{font-family:'DM Sans',system-ui,sans-serif;font-size:1.4rem;font-weight:700}
+.shopempty p{margin:0;color:var(--muted);max-width:44ch}
+.shopempty .btn.big{margin-top:8px;width:auto;padding:15px 26px;border-radius:16px}
+.shopempty ol{text-align:left;color:var(--muted);font-size:.9rem;margin:12px 0 0;padding-left:20px;display:grid;gap:4px}
+.se-ic{width:76px;height:76px;border-radius:24px;display:grid;place-items:center;font-size:2.4rem;background:linear-gradient(135deg,var(--gold-soft),color-mix(in srgb,var(--brand) 16%,var(--paper)))}
+@media (prefers-reduced-motion:no-preference){.se-ic{animation:floatimg 3.5s ease-in-out infinite}}

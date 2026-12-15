@@ -2,7 +2,7 @@
 import { useEffect } from 'react';
 
 /** Things that rise into view as you scroll. Admin pages are left still so work stays fast. */
-const REVEAL = '.pcard,.step,.why>div,details.faq,.shero-l>*,.shero-r,.osec,.placed,.tdetail,.ordernum,.tsteps li,.ginfo>*,.gallery,.olist,.shop-h,.sec>h2,.gright,.tform,.wa-btn,.tstatus,.authform>*,.auth-copy li';
+const REVEAL = '.pcard,.step,.why>div,details.faq,.shero-l>*,.shero-r,.osec,.placed,.tdetail,.ordernum,.tsteps li,.ginfo>*,.gallery,.olist,.shop-h,.sec>h2,.gright,.tform,.wa-btn,.tstatus,.authform>*,.auth-copy li,.shopempty';
 
 /**
  * Site-wide motion: scroll reveals with a staggered cascade, the frosted header once you scroll,
