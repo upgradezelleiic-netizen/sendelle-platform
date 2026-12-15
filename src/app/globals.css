@@ -19,7 +19,7 @@ a{color:inherit}button,input,select,textarea{font:inherit;color:inherit}button{c
 .hero{background:radial-gradient(120% 120% at 80% 0,var(--hero-a),var(--hero-b) 55%,var(--hero-c));color:#fbeed6;padding:48px 0;border-radius:0 0 28px 28px}
 .hero h1{font-size:clamp(2.3rem,5.4vw,4rem);margin:10px 0 14px}.hero p{max-width:54ch;color:#ead9bd}
 .eyebrow{letter-spacing:.2em;text-transform:uppercase;font-size:.75rem;color:var(--accent);font-weight:700}
-.page{padding:28px 0}.page h1{font-size:clamp(2rem,4.5vw,3rem)}
+.page{padding-top:28px;padding-bottom:28px}.page h1{font-size:clamp(2rem,4.5vw,3rem)}
 .sub,.note{color:var(--muted)}.note{font-size:.85rem}.ok{color:var(--good)}.no{color:var(--bad)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px;margin-top:18px}
 .card{background:var(--paper);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
@@ -211,3 +211,42 @@ html,body{max-width:100%;overflow-x:clip}
 @media (max-width:480px){.top .wrap{gap:8px}.top .btn.sm{padding:8px 12px}.top .navl{font-size:.95rem}}
 @media (max-width:480px){.top .wrap>a.navl[href="/shop"]{display:none}}
 .dest-hero .sel.more{margin-top:10px;width:100%;max-width:340px;background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.3)}.dest-hero .sel.more option{color:#111}
+
+/* ===== Phone fit (all pages) ===== */
+/* Grid/flex children may shrink below their content, so wide tables or long text never push a column past the screen */
+.two>*,.grid2>*,.grid3>*,.inline>*{min-width:0}
+.row>*{min-width:0;overflow-wrap:anywhere}
+/* Tables keep words whole and scroll sideways inside their box instead */
+table.t,table.t td,table.t th{overflow-wrap:normal;word-break:normal}
+@media (max-width:760px){
+  .wrap{padding-left:14px;padding-right:14px}
+  /* 16px inputs stop iPhones zooming in when a field is tapped */
+  .fld input,.fld select,.fld textarea,.toolbar input[type=search],.adm-search input,.af input,input,select,textarea{font-size:16px}
+  table.t td,table.t th{white-space:nowrap;min-width:0}
+  table.t td:has(form,details){white-space:normal;min-width:240px}
+  .tblwrap,.panel,.box{max-width:100%}
+  .box,.panel{padding:14px}
+  .page h1{font-size:clamp(1.8rem,8vw,2.4rem);overflow-wrap:anywhere}
+  .adm-main h1{font-size:1.7rem;overflow-wrap:anywhere}
+  /* bar charts: label on its own line, bar and value underneath */
+  .hb{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}.hb>span{grid-column:1/-1;overflow-wrap:anywhere}
+  .kv{grid-template-columns:minmax(0,auto) minmax(0,1fr)}
+  .tabs{gap:6px}.tabs a{padding:7px 12px;font-size:.92rem}
+  .toolbar input[type=search]{min-width:0;flex-basis:100%}
+  .inline .fld{min-width:min(130px,100%)}
+  .two{gap:14px}
+  .acct-cta .btn{white-space:nowrap}
+}
+@media (max-width:600px){
+  /* two gift cards per row instead of one huge card */
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .card{border-radius:14px}.card .in{padding:10px;gap:3px}.card h3{font-size:.92rem}
+  .card .note{font-size:.74rem}.card .btn.sm{width:100%;padding:8px 10px;font-size:.85rem}
+  .thumb{font-size:1rem;padding:8px}
+  .two>.thumb{aspect-ratio:4/3;font-size:1.5rem!important}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stat b{font-size:1.25rem;overflow-wrap:anywhere}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.kpi{padding:12px}.kpi b{font-size:1.25rem;overflow-wrap:anywhere}
+  .sec{padding-top:40px}
+  .soon .btn,.band .cta .btn{flex:1 1 auto}
+}
+@media (max-width:360px){.grid{gap:8px}.card .in{padding:8px}.kpis,.stats{grid-template-columns:1fr}}
