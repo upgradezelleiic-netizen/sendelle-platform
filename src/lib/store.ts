@@ -1,0 +1,203 @@
+import 'server-only';
+import { randomBytes } from 'node:crypto';
+import { query } from './server';
+
+/** Where customers send money. Shown on every order form. */
+export const BANK = { bank: 'Access Bank', number: '1690222703', name: 'Ugabi Oghenakhogie Divine' };
+export const WHATSAPP = '2349035206681';
+export const hasDb = () => !!process.env.DATABASE_URL;
+
+export type OrderStatus = 'awaiting_payment' | 'confirmed' | 'shipped' | 'delivered' | 'rejected';
+export const STATUS_LABEL: Record<OrderStatus, string> = {
+  awaiting_payment: 'Waiting for admin to confirm payment',
+  confirmed: 'Payment confirmed · preparing your gift',
+  shipped: 'Shipped · on the way',
+  delivered: 'Delivered',
+  rejected: 'Payment not confirmed',
+};
+export const SHORT_LABEL: Record<OrderStatus, string> = {
+  awaiting_payment: 'Awaiting payment check', confirmed: 'Payment confirmed', shipped: 'Shipped', delivered: 'Delivered', rejected: 'Rejected',
+};
+export const STEPS: [OrderStatus, string][] = [['awaiting_payment', 'Order placed'], ['confirmed', 'Payment confirmed'], ['shipped', 'Shipped'], ['delivered', 'Delivered']];
+export const STATUSES = Object.keys(STATUS_LABEL) as OrderStatus[];
+
+/* ---------- tables (created automatically on first use) ---------- */
+const DDL = [
+  `create table if not exists store_products (
+     id uuid primary key default gen_random_uuid(), name text not null, category text not null default 'more', description text not null default '',
+     price_kobo bigint not null check (price_kobo >= 0), delivery_kobo bigint not null default 0 check (delivery_kobo >= 0),
+     same_day boolean not null default false, delivery_text text not null default '2-10 days', active boolean not null default true,
+     featured int not null default 0, created_at timestamptz not null default now(), updated_at timestamptz not null default now())`,
+  `create table if not exists store_images (
+     id uuid primary key default gen_random_uuid(), product_id uuid references store_products on delete cascade,
+     kind text not null default 'product' check (kind in ('product','proof')), mime text not null, data bytea not null,
+     position int not null default 0, created_at timestamptz not null default now())`,
+  `create index if not exists store_images_product on store_images (product_id, position)`,
+  `create table if not exists store_orders (
+     id uuid primary key default gen_random_uuid(), number text not null unique, access_key text not null,
+     product_id uuid references store_products on delete set null, product_name text not null, unit_kobo bigint not null, delivery_kobo bigint not null,
+     qty int not null default 1 check (qty between 1 and 50), total_kobo bigint not null, customer_id uuid,
+     sender_name text not null, sender_email text not null, sender_phone text not null,
+     recipient_name text not null, recipient_phone text not null, street text not null, apartment text, city text not null, state text,
+     country text not null, zip text, notes text, love_note text, deliver_on date, proof_image uuid references store_images on delete set null,
+     status text not null default 'awaiting_payment' check (status in ('awaiting_payment','confirmed','shipped','delivered','rejected')),
+     admin_note text, created_at timestamptz not null default now(), updated_at timestamptz not null default now())`,
+  `create index if not exists store_orders_status on store_orders (status, created_at desc)`,
+  `create table if not exists store_order_events (
+     id bigserial primary key, order_id uuid not null references store_orders on delete cascade, status text not null, note text, at timestamptz not null default now())`,
+];
+let ready: Promise<void> | null = null;
+export function ensureStore(): Promise<void> {
+  if (!hasDb()) return Promise.resolve();
+  ready ??= (async () => {
+    for (const s of DDL) {
+      try { await query(s); } catch (e: any) { if (!['42P07', '23505', '42710'].includes(e?.code)) throw e; } // already exists (parallel cold start)
+    }
+  })().catch((e) => { ready = null; throw e; });
+  return ready;
+}
+
+/* ---------- products ---------- */
+export interface StoreProduct {
+  id: string; name: string; category: string; description: string; priceKobo: number; deliveryKobo: number;
+  sameDay: boolean; deliveryText: string; active: boolean; featured: number; images: string[]; createdAt: string;
+}
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const isUuid = (s: string) => UUID.test(s);
+
+const toProduct = (r: any): StoreProduct => ({
+  id: r.id, name: r.name, category: r.category, description: r.description ?? '', priceKobo: Number(r.price_kobo), deliveryKobo: Number(r.delivery_kobo),
+  sameDay: r.same_day, deliveryText: r.delivery_text, active: r.active, featured: r.featured, images: r.images ?? [], createdAt: r.created_at,
+});
+const PRODUCT_SELECT = `select p.*, coalesce((select array_agg(i.id::text order by i.position, i.created_at) from store_images i where i.product_id = p.id and i.kind = 'product'), '{}'::text[]) as images from store_products p`;
+const SORTS: Record<string, string> = {
+  featured: 'p.featured desc, p.created_at desc', low: 'p.price_kobo asc', high: 'p.price_kobo desc', new: 'p.created_at desc',
+};
+
+export async function listProducts(o: { q?: string; cat?: string; speed?: string; sort?: string; all?: boolean } = {}): Promise<StoreProduct[]> {
+  if (!hasDb()) return [];
+  await ensureStore();
+  const q = (o.q ?? '').trim().slice(0, 80), cat = (o.cat ?? '').trim(), speed = o.speed === 'same' || o.speed === 'days' ? o.speed : '';
+  const rows = await query(
+    `${PRODUCT_SELECT} where ($1::boolean or p.active) and ($2 = '' or p.name ilike $3 or p.description ilike $3 or p.category ilike $3)
+       and ($4 = '' or p.category = $4) and ($5 = '' or ($5 = 'same' and p.same_day) or ($5 = 'days' and not p.same_day))
+     order by ${SORTS[o.sort ?? ''] ?? SORTS.featured} limit 500`,
+    [!!o.all, q, `%${q}%`, cat, speed]);
+  return rows.map(toProduct);
+}
+export async function productCategories(): Promise<string[]> {
+  if (!hasDb()) return [];
+  await ensureStore();
+  return (await query('select distinct category from store_products where active order by category')).map((r) => r.category);
+}
+export async function getProduct(id: string): Promise<StoreProduct | null> {
+  if (!hasDb() || !isUuid(id)) return null;
+  await ensureStore();
+  const [r] = await query(`${PRODUCT_SELECT} where p.id = $1`, [id]);
+  return r ? toProduct(r) : null;
+}
+
+/* ---------- images (stored in Postgres, served by /api/img/[id]) ---------- */
+export const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
+export async function saveImage(file: File, kind: 'product' | 'proof', productId: string | null, position = 0): Promise<string> {
+  if (!/^image\/(jpeg|png|webp|gif|heic|heif)$/.test(file.type)) throw new Error('Please upload a picture (JPG, PNG or WebP).');
+  if (file.size > MAX_IMAGE_BYTES) throw new Error('That picture is too large. Please use one under 4 MB.');
+  const b64 = Buffer.from(await file.arrayBuffer()).toString('base64');
+  const [r] = await query(`insert into store_images (product_id, kind, mime, data, position) values ($1, $2, $3, decode($4, 'base64'), $5) returning id`,
+    [productId, kind, file.type.slice(0, 60), b64, position]);
+  return r.id;
+}
+export async function loadImage(id: string): Promise<{ mime: string; kind: string; data: Buffer } | null> {
+  if (!hasDb() || !isUuid(id)) return null;
+  await ensureStore();
+  const [r] = await query(`select mime, kind, encode(data, 'base64') as b64 from store_images where id = $1`, [id]);
+  return r ? { mime: r.mime, kind: r.kind, data: Buffer.from(r.b64, 'base64') } : null;
+}
+
+/* ---------- orders ---------- */
+export interface StoreOrder {
+  id: string; number: string; accessKey: string; productId: string | null; productName: string; productImage: string | null;
+  unitKobo: number; deliveryKobo: number; qty: number; totalKobo: number; customerId: string | null;
+  senderName: string; senderEmail: string; senderPhone: string; recipientName: string; recipientPhone: string;
+  street: string; apartment: string | null; city: string; state: string | null; country: string; zip: string | null;
+  notes: string | null; loveNote: string | null; deliverOn: string | null; proofImage: string | null;
+  status: OrderStatus; adminNote: string | null; createdAt: string; events: { status: OrderStatus; note: string | null; at: string }[];
+}
+const ORDER_SELECT = `select o.*,
+  (select i.id::text from store_images i where i.product_id = o.product_id and i.kind = 'product' order by i.position, i.created_at limit 1) as product_image,
+  coalesce((select jsonb_agg(jsonb_build_object('status', e.status, 'note', e.note, 'at', e.at) order by e.at) from store_order_events e where e.order_id = o.id), '[]') as events
+  from store_orders o`;
+const toOrder = (r: any): StoreOrder => ({
+  id: r.id, number: r.number, accessKey: r.access_key, productId: r.product_id, productName: r.product_name, productImage: r.product_image,
+  unitKobo: Number(r.unit_kobo), deliveryKobo: Number(r.delivery_kobo), qty: r.qty, totalKobo: Number(r.total_kobo), customerId: r.customer_id,
+  senderName: r.sender_name, senderEmail: r.sender_email, senderPhone: r.sender_phone, recipientName: r.recipient_name, recipientPhone: r.recipient_phone,
+  street: r.street, apartment: r.apartment, city: r.city, state: r.state, country: r.country, zip: r.zip, notes: r.notes, loveNote: r.love_note,
+  deliverOn: r.deliver_on ? String(r.deliver_on).slice(0, 10) : null, proofImage: r.proof_image, status: r.status, adminNote: r.admin_note,
+  createdAt: r.created_at, events: r.events ?? [],
+});
+
+export interface NewOrder {
+  product: StoreProduct; qty: number; customerId: string | null;
+  senderName: string; senderEmail: string; senderPhone: string; recipientName: string; recipientPhone: string;
+  street: string; apartment: string; city: string; state: string; country: string; zip: string; notes: string; loveNote: string; deliverOn: string | null;
+  proof: File;
+}
+const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const orderNumber = () => 'DG' + Array.from(randomBytes(6), (b) => ALPHA[b % ALPHA.length]).join('');
+
+/** Prices always come from the database copy of the product, never from the browser. */
+export async function createOrder(o: NewOrder): Promise<{ number: string; key: string }> {
+  await ensureStore();
+  const proof = await saveImage(o.proof, 'proof', null);
+  const unit = o.product.priceKobo, delivery = o.product.deliveryKobo, total = unit * o.qty + delivery;
+  const key = randomBytes(12).toString('hex');
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const number = orderNumber();
+    try {
+      const [r] = await query(
+        `insert into store_orders (number, access_key, product_id, product_name, unit_kobo, delivery_kobo, qty, total_kobo, customer_id,
+           sender_name, sender_email, sender_phone, recipient_name, recipient_phone, street, apartment, city, state, country, zip, notes, love_note, deliver_on, proof_image)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24) returning id`,
+        [number, key, o.product.id, o.product.name, unit, delivery, o.qty, total, o.customerId, o.senderName, o.senderEmail, o.senderPhone,
+          o.recipientName, o.recipientPhone, o.street, o.apartment || null, o.city, o.state || null, o.country, o.zip || null, o.notes || null,
+          o.loveNote || null, o.deliverOn, proof]);
+      await query(`insert into store_order_events (order_id, status, note) values ($1, 'awaiting_payment', 'Order placed with payment screenshot')`, [r.id]);
+      return { number, key };
+    } catch (e: any) { if (e?.code !== '23505') throw e; }
+  }
+  throw new Error('Could not create an order number. Please try again.');
+}
+
+export async function getOrderByNumber(number: string): Promise<StoreOrder | null> {
+  if (!hasDb()) return null;
+  await ensureStore();
+  const [r] = await query(`${ORDER_SELECT} where o.number = $1`, [number.trim().toUpperCase().slice(0, 20)]);
+  return r ? toOrder(r) : null;
+}
+export async function ordersForUser(userId: string, email: string): Promise<StoreOrder[]> {
+  if (!hasDb()) return [];
+  await ensureStore();
+  return (await query(`${ORDER_SELECT} where o.customer_id = $1 or lower(o.sender_email) = lower($2) order by o.created_at desc limit 100`, [userId, email])).map(toOrder);
+}
+export async function listOrders(status: string, q: string): Promise<StoreOrder[]> {
+  await ensureStore();
+  const s = STATUSES.includes(status as OrderStatus) ? status : '';
+  const t = q.trim().slice(0, 80);
+  return (await query(
+    `${ORDER_SELECT} where ($1 = '' or o.status = $1) and ($2 = '' or o.number ilike $3 or o.sender_name ilike $3 or o.sender_phone ilike $3 or o.sender_email ilike $3 or o.recipient_name ilike $3)
+     order by o.created_at desc limit 200`, [s, t, `%${t}%`])).map(toOrder);
+}
+export async function orderCounts(): Promise<Record<string, number>> {
+  if (!hasDb()) return {};
+  await ensureStore();
+  const rows = await query('select status, count(*)::int as n from store_orders group by status');
+  return Object.fromEntries(rows.map((r) => [r.status, r.n]));
+}
+export async function setOrderStatus(id: string, status: OrderStatus, note: string | null) {
+  await ensureStore();
+  await query('update store_orders set status = $2, admin_note = coalesce($3, admin_note), updated_at = now() where id = $1', [id, status, note]);
+  await query('insert into store_order_events (order_id, status, note) values ($1, $2, $3)', [id, status, note]);
+}
+
+/** Phone numbers compared by their last 10 digits, so +234 803... and 0803... match. */
+export const samePhone = (a: string, b: string) => { const d = (s: string) => s.replace(/\D/g, '').slice(-10); return d(a).length >= 7 && d(a) === d(b); };

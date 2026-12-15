@@ -1,5 +1,6 @@
 import 'server-only';
 import { query } from './server';
+import { ensureStore } from './store';
 
 const PAID = "status not in ('pending_payment','cancelled')";
 const REV = "status not in ('pending_payment','cancelled','refunded')";
@@ -68,7 +69,8 @@ export async function overview(rangeIn = 30): Promise<Overview> {
 }
 
 export async function sidebarCounts() {
-  const [r] = await query(`select (select count(*) from orders where status in ('paid','processing'))::int orders, (select count(*) from products where not approved)::int products, (select count(*) from suppliers where status = 'pending')::int suppliers,
+  await ensureStore();
+  const [r] = await query(`select (select count(*) from store_orders where status = 'awaiting_payment')::int "giftOrders", (select count(*) from orders where status in ('paid','processing'))::int orders, (select count(*) from products where not approved)::int products, (select count(*) from suppliers where status = 'pending')::int suppliers,
     (select count(*) from supplier_payouts where status = 'pending')::int payouts`);
-  return r as { orders: number; products: number; suppliers: number; payouts: number };
+  return r as { orders: number; products: number; suppliers: number; payouts: number; giftOrders: number };
 }

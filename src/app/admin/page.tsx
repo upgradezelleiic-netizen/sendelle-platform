@@ -3,18 +3,25 @@ import { overview } from '@/lib/admin';
 import { naira } from '@/lib/format';
 import { COUNTRIES } from '@/lib/countries';
 import { AreaChart, Delta, HBars, Spark } from '@/components/charts';
+import { orderCounts } from '@/lib/store';
 
 const STATUS: Record<string, string> = { pending_payment: 'Awaiting payment', paid: 'Paid', processing: 'Preparing', dispatched: 'On the way', delivered: 'Delivered', cancelled: 'Cancelled', refunded: 'Refunded' };
 
 export default async function Overview({ searchParams }: { searchParams: Promise<{ range?: string }> }) {
   const { range } = await searchParams;
-  const o = await overview(Number(range) || 30);
+  const [o, gc] = await Promise.all([overview(Number(range) || 30), orderCounts()]);
   const margin = o.rev30 ? Math.round((o.profit / o.rev30) * 100) : 0;
   const aov = o.ord30 ? o.rev30 / o.ord30 : 0, aovPrev = o.ordPrev ? o.revPrev / o.ordPrev : 0;
   const done = o.checklist.filter((c) => c.done).length;
   const conv = o.funnel.quotes ? Math.round((o.funnel.paid / o.funnel.quotes) * 100) : 0;
   return <>
     <div className="row"><div><h1>Dashboard</h1><p className="sub">The last {o.range} days at a glance. Updated every time you open this page.</p></div><nav className="tabs" aria-label="Date range">{[7, 30, 90].map((r) => <Link key={r} href={`/admin?range=${r}`} className={o.range === r ? 'on' : ''}>{r} days</Link>)}</nav></div>
+    <div className="gcalls">
+      <Link href="/admin/gift-orders?s=awaiting_payment" className={'gcall' + (gc.awaiting_payment ? ' hot' : '')}><b>{gc.awaiting_payment ?? 0}</b><span>payment{gc.awaiting_payment === 1 ? '' : 's'} to check</span></Link>
+      <Link href="/admin/gift-orders?s=confirmed" className="gcall"><b>{gc.confirmed ?? 0}</b><span>to ship</span></Link>
+      <Link href="/admin/gift-orders?s=shipped" className="gcall"><b>{gc.shipped ?? 0}</b><span>on the way</span></Link>
+      <Link href="/admin/gifts" className="gcall add"><b>＋</b><span>Add a gift</span></Link>
+    </div>
     <div className="kpis">
       <div className="kpi"><span className="l">Revenue</span><b>{naira(o.rev30)}</b><Delta cur={o.rev30} prev={o.revPrev} days={o.range} /><Spark data={o.daily.map((d) => d.kobo)} /></div>
       <div className="kpi"><span className="l">Orders</span><b>{o.ord30}</b><Delta cur={o.ord30} prev={o.ordPrev} days={o.range} /><Spark data={o.daily.map((d) => d.n)} /></div>

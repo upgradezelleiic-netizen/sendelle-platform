@@ -6,6 +6,8 @@ import { COUNTRIES } from '@/lib/countries';
 import { naira } from '@/lib/format';
 import Tracker from '@/components/Tracker';
 import { logout } from '@/app/auth-actions';
+import { ordersForUser, SHORT_LABEL } from '@/lib/store';
+import { naira2 } from '@/lib/format';
 import { addDate, addRecipient, deleteDate, deleteRecipient, updateProfile } from './actions';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -20,7 +22,8 @@ function daysUntil(md: string) {
 export default async function Account({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const u = await requireUser();
   const { tab = 'overview' } = await searchParams;
-  const [orders, dates, recips] = await Promise.all([
+  const [gifts, orders, dates, recips] = await Promise.all([
+    ordersForUser(u.id, u.email),
     loadOrders('o.customer_id = $1', [u.id]),
     query('select * from saved_dates where user_id = $1', [u.id]),
     query('select * from saved_recipients where user_id = $1 order by name', [u.id]),
@@ -29,6 +32,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
   const active = placed.filter((o) => o.status !== 'delivered' && o.status !== 'refunded');
   const spent = placed.reduce((n, o) => n + o.totalKobo, 0);
   const upcoming = dates.map((d) => ({ ...d, days: daysUntil(d.month_day) })).sort((a, b) => a.days - b.days);
+  const giftList = gifts.map((o) => <Link key={o.id} href={`/track/${o.number}`} className="olist"><span><b>{o.number}</b><br /><span className="note">{o.productName} × {o.qty} · to {o.recipientName} · {naira2(o.totalKobo)}</span></span><span className={'stag ' + o.status}>{SHORT_LABEL[o.status]}</span></Link>);
   const tabs = [['overview', 'Overview'], ['orders', 'Orders & tracking'], ['dates', 'Important dates'], ['recipients', 'Saved recipients'], ['profile', 'Profile']];
 
   return (
@@ -39,8 +43,9 @@ export default async function Account({ searchParams }: { searchParams: Promise<
       <nav className="tabs" aria-label="Account sections">{tabs.map(([k, l]) => <Link key={k} href={`/account?tab=${k}`} className={tab === k ? 'on' : ''}>{l}</Link>)}</nav>
 
       {tab === 'overview' && <>
+        {gifts.length > 0 && <div className="box"><h3>Your gift orders</h3>{giftList.slice(0, 5)}{gifts.length > 5 && <Link href="/account?tab=orders">See all</Link>}</div>}
         <div className="stats">
-          <div className="stat"><span className="note">Gifts sent</span><b>{placed.length}</b></div>
+          <div className="stat"><span className="note">Gift orders</span><b>{gifts.length + placed.length}</b></div>
           <div className="stat"><span className="note">On the way</span><b>{active.length}</b></div>
           <div className="stat"><span className="note">Total spent</span><b>{naira(spent)}</b></div>
           <div className="stat"><span className="note">Dates saved</span><b>{dates.length}</b></div>
@@ -50,16 +55,17 @@ export default async function Account({ searchParams }: { searchParams: Promise<
             {upcoming.length ? upcoming.slice(0, 4).map((d) => <div className="row" key={d.id}><span>{d.name} · {d.occasion}</span><span className="pill warn">{d.days === 0 ? 'Today' : `in ${d.days} days`}</span></div>) : <p className="note">Save birthdays and anniversaries and we will show them here.</p>}
             <Link href="/account?tab=dates">Manage dates</Link></div>
           <div className="box"><h3>Latest order</h3>
-            {placed[0] ? <><div className="row"><b>{placed[0].number}</b><span className="pill">{STATUS[placed[0].status]}</span></div><Tracker o={placed[0]} /></> : <p className="note">No orders yet. <Link href="/shop">Find a gift</Link></p>}</div>
+            {placed[0] ? <><div className="row"><b>{placed[0].number}</b><span className="pill">{STATUS[placed[0].status]}</span></div><Tracker o={placed[0]} /></> : <p className="note">{gifts.length ? <Link href="/account?tab=orders">See your gift orders</Link> : <>No orders yet. <Link href="/shop">Find a gift</Link></>}</p>}</div>
         </div>
       </>}
 
+      {tab === 'orders' && gifts.length > 0 && <div className="box"><h3>Your gift orders</h3>{giftList}</div>}
       {tab === 'orders' && (orders.length ? orders.map((o) => (
         <div className="box" key={o.id}>
           <div className="row"><b><Link href={`/orders/${o.number}`}>{o.number}</Link></b><span className="pill">{STATUS[o.status]}</span></div>
           <p className="note">{o.items.map((i) => `${i.name} × ${i.qty}`).join(', ')} · to {o.recipient.name}, {o.city} · {naira(o.totalKobo)} · {new Date(o.createdAt).toLocaleDateString('en-GB')}</p>
           <Tracker o={o} />
-        </div>)) : <div className="empty">No orders yet. <Link href="/shop">Browse gifts</Link></div>)}
+        </div>)) : !gifts.length && <div className="empty">No orders yet. <Link href="/shop">Browse gifts</Link></div>)}
 
       {tab === 'dates' && <div className="two">
         <div className="box"><h3>Your dates</h3>

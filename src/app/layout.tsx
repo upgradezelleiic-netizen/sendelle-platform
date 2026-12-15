@@ -2,14 +2,12 @@ import type { Metadata } from 'next';
 import Providers from '@/components/Providers';
 import Header from '@/components/Header';
 import WhatsApp from '@/components/WhatsApp';
-import { getDest } from '@/lib/dest';
 import { getUser } from '@/lib/auth';
 import './globals.css';
 
-export const metadata: Metadata = { title: 'Deedee Gifts: Give More. Spread Happiness.', description: 'Send gifts to the people you love anywhere in the world. Prices in Nigerian naira.' };
+export const metadata: Metadata = { title: 'Deedee Gifts: Give More. Spread Happiness.', description: 'Send gifts to the people you love. Pay in naira by bank transfer and track your order.' };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const d = await getDest();
   const u = await getUser();
   return (
     <html lang="en" suppressHydrationWarning><head>
@@ -17,13 +15,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <link rel="preconnect" href="https://fonts.googleapis.com" />
       <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet" />
     </head><body>
-      <Providers><Header country={d.country} city={d.city} signedIn={!!u} admin={u?.role === 'admin'} />{children}
+      <Providers><Header signedIn={!!u} admin={u?.role === 'admin'} />{children}
         <footer><div className="wrap fgrid">
-          <div><img className="flogo" src="/logo-tagline.png" alt="Deedee Gifts. Give More. Spread Happiness." /><p>Send something wonderful to the people you love, anywhere we deliver. You pay in naira.</p></div>
-          <div><b>Shop</b><a href="/shop">All gifts</a><a href="/shop?cat=flowers">Flowers</a><a href="/shop?cat=food">Food and Drinks</a><a href="/shop?cat=custom">Customized Gifts</a></div>
-          <div><b>Your account</b><a href="/account">Orders &amp; tracking</a><a href="/account?tab=dates">Important dates</a><a href="/signup">Create an account</a></div>
+          <div><img className="flogo" src="/logo-tagline.png" alt="Deedee Gifts. Give More. Spread Happiness." /><p>Send something wonderful to the people you love. Pay in naira by bank transfer and track every step.</p></div>
+          <div><b>Shop</b><a href="/shop">All gifts</a><a href="/shop?speed=same">Same day gifts</a><a href="/shop?cat=flowers">Flowers</a><a href="/shop?cat=food">Food and Drinks</a></div>
+          <div><b>Your account</b><a href="/track">Track an order</a><a href="/account">My account</a><a href="/signup">Create an account</a></div>
           <div><b>Help</b><a href="https://wa.me/2349035206681" target="_blank" rel="noopener noreferrer">Chat on WhatsApp</a><a href="/#how">How it works</a><a href="/#faq">Questions</a></div>
-        </div><div className="wrap fine">Prices are in Nigerian naira (NGN) and include delivery to your chosen city. We only show gifts that can be delivered to the destination you pick.</div></footer>
+        </div><div className="wrap fine">Prices are in Nigerian naira (NGN). The delivery fee is shown on every gift and added to your total before you pay.</div></footer>
         <WhatsApp />
       </Providers>
     </body></html>
