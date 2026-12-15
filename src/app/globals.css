@@ -416,3 +416,4 @@ fieldset.bare{border:0;margin:0;padding:0;min-width:0}
 .gorder footer{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
 .mv{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.mv input{height:36px;border-radius:999px;border:1px solid var(--line);padding:0 12px;min-width:0;background:var(--bg)}
 .gorder .more{flex-basis:100%}.gorder .more .inline{margin-top:8px}
+@media(max-width:480px){.bankbox{padding:14px}.bankbox dl{grid-template-columns:minmax(0,1fr);gap:2px}.bankbox dt{margin-top:8px}.acct{font-size:1.2rem}}

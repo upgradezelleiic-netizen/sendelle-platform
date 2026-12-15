@@ -3,6 +3,8 @@ import { requireAdmin } from '@/lib/auth';
 import { sidebarCounts } from '@/lib/admin';
 import AdminNav from '@/components/AdminNav';
 
+export const dynamic = 'force-dynamic';
+
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const me = await requireAdmin();
   const c = await sidebarCounts();

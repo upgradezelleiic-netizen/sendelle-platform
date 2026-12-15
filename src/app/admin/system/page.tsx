@@ -23,3 +23,5 @@ export default async function System() {
     </div>
   </>;
 }
+
+export const dynamic = 'force-dynamic';

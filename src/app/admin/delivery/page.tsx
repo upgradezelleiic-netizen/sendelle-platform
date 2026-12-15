@@ -30,3 +30,5 @@ export default async function Delivery() {
       {!rates.length && <tr><td colSpan={6} className="note">No delivery prices yet.</td></tr>}</tbody></table>
   </>;
 }
+
+export const dynamic = 'force-dynamic';

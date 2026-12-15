@@ -15,3 +15,5 @@ export default async function Payouts() {
       {!rows.length && <tr><td colSpan={6} className="note">No payouts yet. They are created after orders are delivered.</td></tr>}</tbody></table></div>
   </>;
 }
+
+export const dynamic = 'force-dynamic';

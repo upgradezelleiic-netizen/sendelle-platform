@@ -24,3 +24,5 @@ export default async function Suppliers() {
       <button className="btn" style={{ marginTop: 10 }}>Add supplier (starts as pending)</button></form>
   </>;
 }
+
+export const dynamic = 'force-dynamic';
