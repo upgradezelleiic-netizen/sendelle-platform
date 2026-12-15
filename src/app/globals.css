@@ -524,3 +524,67 @@ fieldset.bare{border:0;margin:0;padding:0;min-width:0}
   .navl{background:linear-gradient(currentColor,currentColor) 0 100%/0 2px no-repeat;transition:background-size .3s}.navl:hover{background-size:100% 2px}
 }
 ::selection{background:color-mix(in srgb,var(--brand) 25%,transparent)}
+
+/* ===================== Sign in / Sign up ===================== */
+.auth{min-height:calc(100vh - 110px);background:radial-gradient(60% 50% at 100% 0,color-mix(in srgb,var(--brand) 10%,transparent),transparent),var(--bg)}
+.auth-side{isolation:isolate;padding:48px 44px 0;background:linear-gradient(135deg,var(--hero-c),var(--hero-b),var(--hero-a),var(--hero-b));background-size:300% 300%}
+.auth-side::before{content:'';position:absolute;z-index:-1;width:380px;height:380px;left:-140px;bottom:-120px;border-radius:50%;background:radial-gradient(circle,rgba(255,201,40,.22),transparent 65%)}
+.auth-side .spark.s1{top:9%;right:10%}.auth-side .spark.s2{top:38%;right:6%}.auth-side .spark.s3{top:22%;right:30%}
+.auth-side h2{font-family:'DM Sans',system-ui,sans-serif;font-weight:700;letter-spacing:-.02em;font-size:clamp(2rem,3.4vw,2.9rem)}
+.auth-side h2 em{font-style:normal}
+.auth-side li{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:12px 14px 12px 46px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.auth-side li::before{left:12px;top:14px}
+.auth-side img{height:auto;filter:drop-shadow(0 24px 40px rgba(0,0,0,.4))}
+.auth-main{padding:40px 20px}
+.authform{background:var(--paper);border:1px solid var(--line);border-radius:28px;padding:30px 26px;box-shadow:0 30px 70px -36px color-mix(in srgb,var(--brand) 55%,transparent),0 2px 6px rgba(0,0,0,.04);max-width:440px}
+.authform h1{font-family:'DM Sans',system-ui,sans-serif;font-weight:700;letter-spacing:-.02em;font-size:clamp(1.7rem,5vw,2.1rem)}
+.auth-badge{width:56px;height:56px;border-radius:18px;display:grid;place-items:center;font-size:1.7rem;margin-bottom:14px;background:linear-gradient(135deg,var(--gold-soft),color-mix(in srgb,var(--brand) 14%,var(--paper)));box-shadow:inset 0 0 0 1px var(--line)}
+.ffs{display:grid;gap:12px}
+.ff{position:relative;display:block}
+.ff input{width:100%;height:60px;padding:22px 16px 6px 48px;border-radius:16px;border:1.5px solid var(--line);background:color-mix(in srgb,var(--bg) 55%,var(--paper));font-size:16px;color:var(--ink);transition:border-color .25s,box-shadow .25s,background-color .25s}
+.ff.pw input{padding-right:54px}
+.ff input:focus{outline:none;border-color:var(--brand);background:var(--paper);box-shadow:0 0 0 4px color-mix(in srgb,var(--brand) 16%,transparent)}
+.ffi{position:absolute;left:15px;top:50%;transform:translateY(-50%);color:var(--muted);display:flex;transition:color .25s,transform .25s;pointer-events:none}
+.ff input:focus~.ffi,.ff:focus-within .ffi{color:var(--brand)}
+.ffl{position:absolute;left:48px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:1rem;pointer-events:none;transition:top .2s,font-size .2s,color .2s,transform .2s;white-space:nowrap}
+.ffl em{font-style:normal;opacity:.75}
+.ff input:focus~.ffl,.ff input:not(:placeholder-shown)~.ffl{top:15px;transform:none;font-size:.74rem;font-weight:600;color:var(--brand)}
+.ff input:-webkit-autofill~.ffl{top:15px;transform:none;font-size:.74rem}
+.ff .eye{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:42px;height:42px;border-radius:12px;display:grid;place-items:center;color:var(--muted);background:transparent;border:0;padding:0}
+.ff .eye:hover{background:var(--gold-soft);color:var(--brand)}
+.capswarn{margin:8px 0 0;font-size:.85rem;font-weight:600;color:#b26b00}
+.pwhint{margin:8px 2px 0;font-size:.82rem}
+.meter{margin-top:10px}.bar i{height:6px;transition:background-color .35s}
+.authform .btn.big{border-radius:16px;padding:16px;display:flex;align-items:center;justify-content:center;gap:10px}
+.spin{width:18px;height:18px;border-radius:50%;border:2.5px solid rgba(255,255,255,.4);border-top-color:#fff;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.or{display:flex;align-items:center;gap:12px;margin:18px 0 0;color:var(--muted);font-size:.8rem;text-transform:uppercase;letter-spacing:.12em}
+.or::before,.or::after{content:'';flex:1;height:1px;background:var(--line)}
+.alt-links{display:flex;justify-content:center;gap:10px;margin-top:10px;font-size:.9rem;color:var(--muted)}.alt-links a{color:var(--brand);font-weight:600;text-decoration:none}
+.fine-print{text-align:center;margin:14px 0 0;font-size:.8rem}
+
+@media(max-width:860px){
+  .auth{display:flex;flex-direction:column;min-height:0}
+  .auth-side{order:1;padding:24px 20px 52px;flex-direction:row;align-items:flex-end;gap:10px;border-radius:0 0 30px 30px;overflow:hidden}
+  .auth-side ul{display:none}.auth-side h2{margin:6px 0 0;font-size:1.7rem}
+  .auth-side img{width:128px;height:auto;margin:0 -6px -52px 0;flex:none;align-self:flex-end}
+  .auth-copy{flex:1;min-width:0;padding-bottom:6px}
+  .auth-main{order:2;padding:0 14px 30px;margin-top:-34px;position:relative;z-index:2}
+  .authform{padding:24px 18px;border-radius:24px;margin:0 auto}
+  .auth-badge{width:48px;height:48px;font-size:1.4rem;border-radius:15px}
+}
+
+@media (prefers-reduced-motion:no-preference){
+  .auth-side{animation:heroflow 14s ease-in-out infinite}
+  .auth-side::before{animation:glow 9s ease-in-out infinite alternate}
+  .auth-side img{animation:floatimg 6s ease-in-out infinite}
+  @keyframes floatimg{50%{transform:translateY(-10px)}}
+  .auth-badge{animation:badge 3s ease-in-out infinite}
+  @keyframes badge{0%,100%{transform:rotate(0)}10%{transform:rotate(-12deg)}20%{transform:rotate(10deg)}30%{transform:rotate(0)}}
+  .ff:focus-within .ffi{transform:translateY(-50%) scale(1.12)}
+  .aerr{animation:shake .45s cubic-bezier(.36,.07,.19,.97)}
+  @keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+  .has-err .ff input:invalid{border-color:color-mix(in srgb,var(--bad) 55%,var(--line))}
+  .capswarn{animation:pop .3s}
+  .auth-side li{transition:transform .3s,background-color .3s}.auth-side li:hover{transform:translateX(6px);background:rgba(255,255,255,.12)}
+}
