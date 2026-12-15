@@ -20,10 +20,11 @@ export default async function TrackOrder({ params, searchParams }: { params: Pro
   const reached = (s: string) => o.events.find((e) => e.status === s);
   const stepIndex = rejected ? 0 : STEPS.findIndex(([s]) => s === o.status);
 
-  return (
+  return (<>
+    {fresh && o.status === 'awaiting_payment' && <Confetti />}
     <main className="wrap page track">
       {fresh && o.status === 'awaiting_payment' ? (
-        <section className="placed"><Confetti />
+        <section className="placed">
           <div className="tick" aria-hidden="true">✓</div>
           <h1>Order placed</h1>
           <p>Thank you, {o.senderName.split(' ')[0]}. We have received your order and payment screenshot.</p>
@@ -67,5 +68,5 @@ export default async function TrackOrder({ params, searchParams }: { params: Pro
       </section>
       <p className="note">Bookmark this page to check your order any time. <Link href="/#gifts">Send another gift</Link></p>
     </main>
-  );
+  </>);
 }

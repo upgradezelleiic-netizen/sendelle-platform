@@ -1,14 +1,11 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { useEffect, useRef } from 'react';
 
 const COLORS = ['#ffc928', '#8426dc', '#ff5c8a', '#25d366', '#5b8cff', '#ffffff'];
 
 /** A short celebration burst for a freshly placed order. Skipped for reduced motion. */
 export default function Confetti() {
   const ref = useRef<HTMLCanvasElement>(null);
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
   useEffect(() => {
     const c = ref.current;
     if (!c || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -37,8 +34,6 @@ export default function Confetti() {
     };
     const go = window.setTimeout(() => { raf = requestAnimationFrame(tick); }, 250);
     return () => { window.clearTimeout(go); cancelAnimationFrame(raf); };
-  }, [mounted]);
-  // rendered on <body> so page animations never shift it
-  if (!mounted) return null;
-  return createPortal(<canvas ref={ref} className="confetti" aria-hidden="true" />, document.body);
+  }, []);
+  return <canvas ref={ref} className="confetti" aria-hidden="true" />;
 }
