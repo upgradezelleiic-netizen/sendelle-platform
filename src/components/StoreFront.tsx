@@ -7,7 +7,7 @@ import SortSelect from './SortSelect';
 export type ShopParams = { q?: string; cat?: string; speed?: string; sort?: string };
 
 /** The gift grid with search, category chips, delivery speed and sort. Used on the home page and /shop. */
-export default async function StoreFront({ sp, base, hero, admin }: { sp: ShopParams; base: string; hero?: boolean; admin?: boolean }) {
+export default async function StoreFront({ sp, base, hero, admin, between }: { sp: ShopParams; base: string; hero?: boolean; admin?: boolean; between?: React.ReactNode }) {
   const q = (sp.q ?? '').slice(0, 80), cat = sp.cat ?? '', speed = sp.speed === 'same' || sp.speed === 'days' ? sp.speed : '', sort = sp.sort ?? 'featured';
   const [gifts, cats, all] = await Promise.all([listProducts({ q, cat, speed, sort }), productCategories(), listProducts({})]);
   const keep = (over: Partial<ShopParams>) => {
@@ -41,6 +41,7 @@ export default async function StoreFront({ sp, base, hero, admin }: { sp: ShopPa
         </section>
       )}
 
+      {between}
       <section className="wrap shop" id="gifts">
         {hero ? <h2 className="shop-h">Something for someone special</h2> : <h1 className="shop-h">Shop gifts</h1>}
         <p className="sub">{total ? `${total} gift${total === 1 ? '' : 's'} to make their day.` : 'New gifts are on the way.'}</p>

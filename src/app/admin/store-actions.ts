@@ -80,3 +80,32 @@ export async function updateStoreOrder(f: FormData) {
   await logAdmin(a.id, 'gift_order_status', { id, status, note });
   revalidatePath('/admin/gift-orders'); revalidatePath('/admin');
 }
+
+/** Add a real customer review (for example from a WhatsApp message). The photo is optional. */
+export async function addReview(f: FormData): Promise<ActionResult> {
+  const a = await requireAdmin();
+  try {
+    await ensureStore();
+    const name = s(f, 'name', 80), city = s(f, 'city', 80), text = s(f, 'text', 600);
+    const rating = Math.max(1, Math.min(5, Math.round(Number(s(f, 'rating')) || 5)));
+    if (!name || !text) return { error: 'Add the customer name and what they said.' };
+    const photo = f.get('photo');
+    const image = photo instanceof File && photo.size > 0 ? await saveImage(photo, 'product', null) : null;
+    await query('insert into store_reviews (name, city, text, rating, image) values ($1,$2,$3,$4,$5)', [name, city || null, text, rating, image]);
+    await logAdmin(a.id, 'review_added', { name });
+    revalidatePath('/'); revalidatePath('/admin/reviews');
+    return { ok: 'Review added to your homepage.' };
+  } catch (e: any) { return { error: e?.message ? String(e.message) : 'Could not save. Try again.' }; }
+}
+export async function toggleReview(f: FormData) {
+  await requireAdmin(); await ensureStore();
+  const id = s(f, 'id'); if (!isUuid(id)) return;
+  await query('update store_reviews set active = not active where id = $1', [id]);
+  revalidatePath('/'); revalidatePath('/admin/reviews');
+}
+export async function deleteReview(f: FormData) {
+  await requireAdmin(); await ensureStore();
+  const id = s(f, 'id'); if (!isUuid(id) || f.get('confirm') !== 'on') return;
+  await query('delete from store_reviews where id = $1', [id]);
+  revalidatePath('/'); revalidatePath('/admin/reviews');
+}

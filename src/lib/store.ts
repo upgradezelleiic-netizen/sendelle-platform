@@ -45,6 +45,9 @@ const DDL = [
   `create index if not exists store_orders_status on store_orders (status, created_at desc)`,
   `create table if not exists store_order_events (
      id bigserial primary key, order_id uuid not null references store_orders on delete cascade, status text not null, note text, at timestamptz not null default now())`,
+  `create table if not exists store_reviews (
+     id uuid primary key default gen_random_uuid(), name text not null, city text, text text not null, rating int not null default 5 check (rating between 1 and 5),
+     image uuid references store_images on delete set null, active boolean not null default true, created_at timestamptz not null default now())`,
 ];
 let ready: Promise<void> | null = null;
 export function ensureStore(): Promise<void> {
@@ -201,3 +204,13 @@ export async function setOrderStatus(id: string, status: OrderStatus, note: stri
 
 /** Phone numbers compared by their last 10 digits, so +234 803... and 0803... match. */
 export const samePhone = (a: string, b: string) => { const d = (s: string) => s.replace(/\D/g, '').slice(-10); return d(a).length >= 7 && d(a) === d(b); };
+
+/* ---------- happy customers (real reviews the admin adds) ---------- */
+export interface Review { id: string; name: string; city: string | null; text: string; rating: number; image: string | null; active: boolean; createdAt: string }
+export async function listReviews(all = false): Promise<Review[]> {
+  if (!hasDb()) return [];
+  await ensureStore();
+  return (await query(`select * from store_reviews where ($1::boolean or active) order by created_at desc limit 60`, [all])).map((r) => ({
+    id: r.id, name: r.name, city: r.city, text: r.text, rating: r.rating, image: r.image, active: r.active, createdAt: r.created_at,
+  }));
+}

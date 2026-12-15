@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import StoreFront, { type ShopParams } from '@/components/StoreFront';
 import { getUser } from '@/lib/auth';
+import { listReviews } from '@/lib/store';
+import { Categories, HappyBand, HappyCustomers, Occasions, TrustStrip, WhyUs } from '@/components/HomeSections';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,9 +16,12 @@ const FAQ: [string, string][] = [
 
 export default async function Home({ searchParams }: { searchParams: Promise<ShopParams> }) {
   const sp = await searchParams;
+  const [u, reviews] = await Promise.all([getUser(), listReviews()]);
   return (
     <main>
-      <StoreFront sp={sp} base="/" hero admin={(await getUser())?.role === 'admin'} />
+      <StoreFront sp={sp} base="/" hero admin={u?.role === 'admin'} between={<><TrustStrip /><Categories /></>} />
+      <Occasions />
+      <HappyCustomers reviews={reviews} />
       <div className="wrap">
         <section className="sec" id="how"><h2>How it works</h2>
           <div className="steps">
@@ -25,8 +30,11 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sho
             <div className="step"><h3>Pay by transfer</h3><p>Send the total to our Access Bank account and upload your transfer screenshot.</p></div>
             <div className="step"><h3>We confirm and deliver</h3><p>We confirm your payment, prepare the gift and deliver it. Track every step.</p></div>
           </div>
-          <p style={{ marginTop: 16 }}><Link className="btn" href="/track">Track an order</Link></p>
         </section>
+      </div>
+      <WhyUs />
+      <HappyBand />
+      <div className="wrap">
         <section className="sec" id="faq"><h2>Questions</h2>{FAQ.map(([q, a]) => <details className="faq" key={q}><summary>{q}</summary><p>{a}</p></details>)}</section>
       </div>
     </main>

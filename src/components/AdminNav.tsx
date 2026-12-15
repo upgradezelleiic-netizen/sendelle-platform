@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
 const ITEMS: [string, string, string, 'orders' | 'products' | 'suppliers' | 'payouts' | 'giftOrders' | null][] = [
-  ['/admin', 'Overview', '📊', null], ['/admin/gift-orders', 'Gift orders', '🧾', 'giftOrders'], ['/admin/gifts', 'Gift products', '🎁', null],
+  ['/admin', 'Overview', '📊', null], ['/admin/gift-orders', 'Gift orders', '🧾', 'giftOrders'], ['/admin/gifts', 'Gift products', '🎁', null], ['/admin/reviews', 'Happy customers', '⭐', null],
   ['/admin/orders', 'Paystack orders', '💳', 'orders'], ['/admin/customers', 'Customers', '👥', null],
   ['/admin/products', 'Supplier products', '📦', 'products'], ['/admin/suppliers', 'Suppliers', '🏪', 'suppliers'], ['/admin/delivery', 'Delivery', '🚚', null],
   ['/admin/pricing', 'Pricing', '₦', null], ['/admin/payouts', 'Payouts', '💸', 'payouts'], ['/admin/system', 'System', '⚙️', null],
