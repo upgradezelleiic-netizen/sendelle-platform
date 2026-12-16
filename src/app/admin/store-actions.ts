@@ -36,9 +36,9 @@ export async function saveStoreProduct(f: FormData): Promise<ActionResult> {
       if (!isUuid(id)) return { error: 'Unknown gift.' };
       await query(`update store_products set name=$2, category=$3, description=$4, price_kobo=$5, delivery_kobo=$6, same_day=$7, delivery_text=$8, active=$9, featured=$10, pick_design=$11, sizes=$12::jsonb, updated_at=now() where id=$1`,
         [id, name, category, description, price, delivery, sameDay, deliveryText, active, featured, pickDesign, sizes]);
-      for (const [k, v] of f.entries()) {
-        const img = k.startsWith('label_') ? k.slice(6) : '';
-        if (isUuid(img)) await query(`update store_images set label = $3 where id = $1 and product_id = $2`, [img, id, String(v).trim().slice(0, 40) || null]);
+      for (const { id: img } of await query(`select id::text as id from store_images where product_id = $1 and kind = 'product'`, [id])) {
+        const v = f.get(`label_${img}`);
+        if (typeof v === 'string') await query(`update store_images set label = $2 where id = $1`, [img, v.trim().slice(0, 40) || null]);
       }
     } else {
       if (!photos.length) return { error: 'Add at least one photo.' };

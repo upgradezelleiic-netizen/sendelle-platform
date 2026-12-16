@@ -809,7 +809,7 @@ pre.code code{background:none;padding:0;color:inherit;font-size:inherit}
   .buybar button{width:100%;display:flex;align-items:center;justify-content:center;gap:12px;min-height:54px;border:0;border-radius:16px;background:var(--brand);color:var(--brand-ink);font:inherit;font-size:1.08rem;font-weight:700;cursor:pointer;box-shadow:0 8px 22px color-mix(in srgb,var(--brand) 35%,transparent)}
   .buybar button b{padding:4px 10px;border-radius:9px;background:color-mix(in srgb,var(--brand-ink) 20%,transparent);animation:pricepop .35s ease}
   .buybar button:disabled{opacity:.6}
-  body:has(.buybar) .wa{bottom:calc(88px + env(safe-area-inset-bottom))}
+  body:has(.buybar) .wa{bottom:calc(96px + env(safe-area-inset-bottom))}
   body:has(.buybar) footer{padding-bottom:92px}
 }
 @keyframes pricepop{from{transform:scale(1.15)}to{transform:none}}
