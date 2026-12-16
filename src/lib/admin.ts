@@ -70,7 +70,7 @@ export async function overview(rangeIn = 30): Promise<Overview> {
 
 export async function sidebarCounts() {
   await ensureStore();
-  const [r] = await query(`select (select count(*) from store_orders where status = 'awaiting_payment')::int "giftOrders", (select count(*) from orders where status in ('paid','processing'))::int orders, (select count(*) from products where not approved)::int products, (select count(*) from suppliers where status = 'pending')::int suppliers,
+  const [r] = await query(`select (select count(*) from store_orders where status = 'awaiting_payment')::int "giftOrders", ((select count(*) from store_resellers where status = 'pending') + (select count(*) from store_wallet_tx where kind = 'topup' and status = 'pending'))::int "resellers", (select count(*) from orders where status in ('paid','processing'))::int orders, (select count(*) from products where not approved)::int products, (select count(*) from suppliers where status = 'pending')::int suppliers,
     (select count(*) from supplier_payouts where status = 'pending')::int payouts`);
-  return r as { orders: number; products: number; suppliers: number; payouts: number; giftOrders: number };
+  return r as { orders: number; products: number; suppliers: number; payouts: number; giftOrders: number; resellers: number };
 }

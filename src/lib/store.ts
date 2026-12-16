@@ -48,6 +48,27 @@ const DDL = [
   `create table if not exists store_reviews (
      id uuid primary key default gen_random_uuid(), name text not null, city text, text text not null, rating int not null default 5 check (rating between 1 and 5),
      image uuid references store_images on delete set null, active boolean not null default true, created_at timestamptz not null default now())`,
+  `create table if not exists store_resellers (
+     user_id uuid primary key, business_name text not null, phone text not null, website text, about text,
+     status text not null default 'pending' check (status in ('pending','approved','rejected','suspended')),
+     discount_bps int not null default 1500 check (discount_bps between 0 and 9000), balance_kobo bigint not null default 0 check (balance_kobo >= 0),
+     admin_note text, created_at timestamptz not null default now(), approved_at timestamptz)`,
+  `create table if not exists store_api_keys (
+     id uuid primary key default gen_random_uuid(), user_id uuid not null, prefix text not null, key_hash text not null unique, label text,
+     created_at timestamptz not null default now(), last_used_at timestamptz, revoked_at timestamptz)`,
+  `create index if not exists store_api_keys_user on store_api_keys (user_id)`,
+  `create table if not exists store_wallet_tx (
+     id uuid primary key default gen_random_uuid(), user_id uuid not null, kind text not null check (kind in ('topup','order','refund','adjust')),
+     amount_kobo bigint not null, status text not null default 'approved' check (status in ('pending','approved','rejected')),
+     proof_image uuid references store_images on delete set null, order_id uuid, note text, created_at timestamptz not null default now(), reviewed_at timestamptz)`,
+  `create index if not exists store_wallet_tx_user on store_wallet_tx (user_id, created_at desc)`,
+  `alter table store_orders add column if not exists reseller_id uuid`,
+  `alter table store_orders add column if not exists reseller_ref text`,
+  `alter table store_orders add column if not exists retail_unit_kobo bigint`,
+  `alter table store_orders add column if not exists wallet_paid boolean not null default false`,
+  `alter table store_orders add column if not exists refunded boolean not null default false`,
+  `create index if not exists store_orders_reseller on store_orders (reseller_id, created_at desc)`,
+  `create unique index if not exists store_orders_reseller_ref on store_orders (reseller_id, reseller_ref) where reseller_ref is not null`,
 ];
 let ready: Promise<void> | null = null;
 export function ensureStore(): Promise<void> {
@@ -68,11 +89,11 @@ export interface StoreProduct {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const isUuid = (s: string) => UUID.test(s);
 
-const toProduct = (r: any): StoreProduct => ({
+export const toProduct = (r: any): StoreProduct => ({
   id: r.id, name: r.name, category: r.category, description: r.description ?? '', priceKobo: Number(r.price_kobo), deliveryKobo: Number(r.delivery_kobo),
   sameDay: r.same_day, deliveryText: r.delivery_text, active: r.active, featured: r.featured, images: r.images ?? [], createdAt: r.created_at,
 });
-const PRODUCT_SELECT = `select p.*, coalesce((select array_agg(i.id::text order by i.position, i.created_at) from store_images i where i.product_id = p.id and i.kind = 'product'), '{}'::text[]) as images from store_products p`;
+export const PRODUCT_SELECT = `select p.*, coalesce((select array_agg(i.id::text order by i.position, i.created_at) from store_images i where i.product_id = p.id and i.kind = 'product'), '{}'::text[]) as images from store_products p`;
 const SORTS: Record<string, string> = {
   featured: 'p.featured desc, p.created_at desc', low: 'p.price_kobo asc', high: 'p.price_kobo desc', new: 'p.created_at desc',
 };
@@ -125,18 +146,22 @@ export interface StoreOrder {
   street: string; apartment: string | null; city: string; state: string | null; country: string; zip: string | null;
   notes: string | null; loveNote: string | null; deliverOn: string | null; proofImage: string | null;
   status: OrderStatus; adminNote: string | null; createdAt: string; events: { status: OrderStatus; note: string | null; at: string }[];
+  resellerId: string | null; resellerRef: string | null; resellerName: string | null; retailUnitKobo: number | null; walletPaid: boolean; refunded: boolean;
 }
-const ORDER_SELECT = `select o.*,
+export const ORDER_SELECT = `select o.*,
   (select i.id::text from store_images i where i.product_id = o.product_id and i.kind = 'product' order by i.position, i.created_at limit 1) as product_image,
-  coalesce((select jsonb_agg(jsonb_build_object('status', e.status, 'note', e.note, 'at', e.at) order by e.at) from store_order_events e where e.order_id = o.id), '[]') as events
+  coalesce((select jsonb_agg(jsonb_build_object('status', e.status, 'note', e.note, 'at', e.at) order by e.at) from store_order_events e where e.order_id = o.id), '[]') as events,
+  (select r.business_name from store_resellers r where r.user_id = o.reseller_id) as reseller_name
   from store_orders o`;
-const toOrder = (r: any): StoreOrder => ({
+export const toOrder = (r: any): StoreOrder => ({
   id: r.id, number: r.number, accessKey: r.access_key, productId: r.product_id, productName: r.product_name, productImage: r.product_image,
   unitKobo: Number(r.unit_kobo), deliveryKobo: Number(r.delivery_kobo), qty: r.qty, totalKobo: Number(r.total_kobo), customerId: r.customer_id,
   senderName: r.sender_name, senderEmail: r.sender_email, senderPhone: r.sender_phone, recipientName: r.recipient_name, recipientPhone: r.recipient_phone,
   street: r.street, apartment: r.apartment, city: r.city, state: r.state, country: r.country, zip: r.zip, notes: r.notes, loveNote: r.love_note,
   deliverOn: r.deliver_on ? String(r.deliver_on).slice(0, 10) : null, proofImage: r.proof_image, status: r.status, adminNote: r.admin_note,
   createdAt: r.created_at, events: r.events ?? [],
+  resellerId: r.reseller_id ?? null, resellerRef: r.reseller_ref ?? null, resellerName: r.reseller_name ?? null,
+  retailUnitKobo: r.retail_unit_kobo == null ? null : Number(r.retail_unit_kobo), walletPaid: !!r.wallet_paid, refunded: !!r.refunded,
 });
 
 export interface NewOrder {
@@ -146,7 +171,7 @@ export interface NewOrder {
   proof: File;
 }
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const orderNumber = () => 'DG' + Array.from(randomBytes(6), (b) => ALPHA[b % ALPHA.length]).join('');
+export const orderNumber = () => 'DG' + Array.from(randomBytes(6), (b) => ALPHA[b % ALPHA.length]).join('');
 
 /** Prices always come from the database copy of the product, never from the browser. */
 export async function createOrder(o: NewOrder): Promise<{ number: string; key: string }> {

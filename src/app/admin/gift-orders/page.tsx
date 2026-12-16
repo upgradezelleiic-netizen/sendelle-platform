@@ -21,13 +21,13 @@ function Order({ o }: { o: StoreOrder }) {
   const next: Partial<Record<OrderStatus, [OrderStatus, string]>> = { confirmed: ['shipped', 'Mark as shipped'], shipped: ['delivered', 'Mark as delivered'] };
   return (
     <article className={'panel gorder ' + o.status}>
-      <header><div><b>{o.number}</b><span className="note"> · {when(o.createdAt)}</span></div><span className={'stag ' + o.status}>{SHORT_LABEL[o.status]}</span></header>
+      <header><div><b>{o.number}</b><span className="note"> · {when(o.createdAt)}</span>{o.resellerId && <span className="rstag">🤝 {o.resellerName ?? 'Reseller'}{o.resellerRef ? ` · ref ${o.resellerRef}` : ''}{o.walletPaid ? ' · paid from wallet' : ''}{o.refunded ? ' · refunded' : ''}</span>}</div><span className={'stag ' + o.status}>{SHORT_LABEL[o.status]}</span></header>
       <div className="gocols">
         <div>
           <div className="tprod">{o.productImage ? <img src={`/api/img/${o.productImage}`} alt="" /> : <span className="pnoimg">🎁</span>}
             <div><b>{o.productName}</b><span className="note">× {o.qty} · {naira2(o.unitKobo)} each + {naira2(o.deliveryKobo)} delivery</span></div></div>
           <div className="gototal">Customer should have paid <b>{naira2(o.totalKobo)}</b></div>
-          {o.proofImage ? <a className="proof" href={`/api/img/${o.proofImage}`} target="_blank" rel="noopener noreferrer"><img src={`/api/img/${o.proofImage}`} alt="Payment screenshot" /><span>Payment screenshot · tap to open full size</span></a> : <p className="no">No screenshot uploaded</p>}
+          {o.walletPaid ? <p className="note">✓ Paid from the reseller's wallet. No screenshot needed.{o.retailUnitKobo ? ` Retail ${naira2(o.retailUnitKobo)} each.` : ''}</p> : o.proofImage ? <a className="proof" href={`/api/img/${o.proofImage}`} target="_blank" rel="noopener noreferrer"><img src={`/api/img/${o.proofImage}`} alt="Payment screenshot" /><span>Payment screenshot · tap to open full size</span></a> : <p className="no">No screenshot uploaded</p>}
         </div>
         <dl className="kv">
           <dt>Sender</dt><dd>{o.senderName}<br /><a href={`tel:${o.senderPhone}`}>{o.senderPhone}</a> · <a href={waLink(o.senderPhone, `Hello ${o.senderName}, this is Deedee Gifts about your order ${o.number}.`)} target="_blank" rel="noopener noreferrer">WhatsApp</a><br /><a href={`mailto:${o.senderEmail}`}>{o.senderEmail}</a></dd>

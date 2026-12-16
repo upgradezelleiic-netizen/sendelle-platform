@@ -29,7 +29,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <div><img className="flogo" src="/logo-tagline.png" alt="Deedee Gifts. Give More. Spread Happiness." /><p>Send something wonderful to the people you love. Pay in naira by bank transfer and track every step.</p></div>
           <div><b>Shop</b><a href="/shop">All gifts</a><a href="/shop?speed=same">Same day gifts</a><a href="/shop?cat=flowers">Flowers</a><a href="/shop?cat=food">Food and Drinks</a></div>
           <div><b>Your account</b><a href="/track">Track an order</a><a href="/account">My account</a><a href="/signup">Create an account</a></div>
-          <div><b>Help</b><a href="https://wa.me/2349035206681" target="_blank" rel="noopener noreferrer">Chat on WhatsApp</a><a href="/#how">How it works</a><a href="/#faq">Questions</a></div>
+          <div><b>Help</b><a href="https://wa.me/2349035206681" target="_blank" rel="noopener noreferrer">Chat on WhatsApp</a><a href="/#how">How it works</a><a href="/reseller">Become a reseller</a><a href="/reseller/docs">Reseller API</a><a href="/#faq">Questions</a></div>
         </div><div className="wrap fine">Prices are in Nigerian naira (NGN). The delivery fee is shown on every gift and added to your total before you pay.</div></footer>
         <WhatsApp />
       </Providers>

@@ -40,6 +40,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
       <div className="row"><div><h1>Hello{u.fullName ? `, ${u.fullName.split(' ')[0]}` : ''}</h1><p className="sub">{u.email}</p></div>
         <form action={logout}><button className="btn sm">Sign out</button></form></div>
       {u.role === 'admin' && <p><Link className="btn sm" href="/admin">Open admin dashboard</Link></p>}
+      <p><Link className="chip" href="/reseller">🤝 Reseller dashboard · sell our gifts and earn</Link></p>
       <nav className="tabs" aria-label="Account sections">{tabs.map(([k, l]) => <Link key={k} href={`/account?tab=${k}`} className={tab === k ? 'on' : ''}>{l}</Link>)}</nav>
 
       {tab === 'overview' && <>
