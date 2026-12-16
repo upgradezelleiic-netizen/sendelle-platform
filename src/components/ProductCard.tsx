@@ -17,7 +17,7 @@ export default function ProductCard({ p, eager }: { p: StoreProduct; eager?: boo
       <Link href={href} className="pimg" aria-label={p.name}>
         {p.images[0] ? <img src={`/api/img/${p.images[0]}`} alt="" loading={eager ? 'eager' : 'lazy'} /> : <span className="pnoimg">🎁</span>}
         <span className={'ptag' + (p.sameDay ? ' same' : '')}><Clock />{p.sameDay ? 'Same day' : p.deliveryText}</span>
-        {p.images.length > 1 && <span className="pcount">{p.images.length} photos</span>}
+        {p.images.length > 1 && <span className="pcount">{p.images.length} {p.pickDesign ? "designs" : "photos"}</span>}
       </Link>
       <div className="pbody">
         <span className="pcat">{catLabel(p.category)}</span>

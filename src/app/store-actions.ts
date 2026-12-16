@@ -1,6 +1,6 @@
 'use server';
 import { getUser } from '@/lib/auth';
-import { createOrder, getProduct, pickDesign } from '@/lib/store';
+import { addOrderReview, createOrder, getOrderByNumber, getProduct, pickDesign, pickSize } from '@/lib/store';
 import { COUNTRIES } from '@/lib/countries';
 
 export type ActionResult = { error?: string; ok?: string; redirect?: string };
@@ -35,14 +35,33 @@ export async function placeOrder(f: FormData): Promise<ActionResult> {
 
     const design = pickDesign(product, s(f, 'design', 60));
     if ('error' in design) return { error: design.error };
+    const size = pickSize(product, s(f, 'size', 40));
+    if ('error' in size) return { error: size.error };
     const proof = f.get('proof');
     if (!(proof instanceof File) || proof.size === 0) return { error: 'Please upload the screenshot of your transfer.' };
 
     const user = await getUser();
-    const { number, key } = await createOrder({ ...d, country, deliverOn, qty, product, proof, chosenImage: design.image, customerId: user?.id ?? null });
+    const { number, key } = await createOrder({ ...d, country, deliverOn, qty, product, proof, chosenImage: design.image, size: size.size, customerId: user?.id ?? null });
     return { redirect: `/track/${number}?k=${key}&new=1` };
   } catch (e: any) {
     const msg = String(e?.message ?? '');
     return { error: /picture|too large|upload/i.test(msg) ? msg : 'We could not place your order. Please try again, or message us on WhatsApp.' };
+  }
+}
+
+/** A customer reviews their gift after delivery. Only someone with the order's private tracking link can do this, once per order. */
+export async function leaveReview(f: FormData): Promise<ActionResult> {
+  try {
+    const o = await getOrderByNumber(s(f, 'number', 20));
+    if (!o || s(f, 'k', 60) !== o.accessKey) return { error: 'Open this page from your tracking link to leave a review.' };
+    if (o.status !== 'delivered') return { error: 'You can review your gift once it has been delivered.' };
+    const name = s(f, 'name', 60), text = s(f, 'text', 600);
+    const rating = Math.round(Number(s(f, 'rating')));
+    if (!(rating >= 1 && rating <= 5)) return { error: 'Tap the stars to rate your gift.' };
+    if (!name || text.length < 2) return { error: 'Add your name and a few words about the gift.' };
+    if (!(await addOrderReview(o, name, rating, text))) return { error: 'You have already reviewed this order. Thank you!' };
+    return { ok: 'Thank you! Your review is now on the gift page.' };
+  } catch {
+    return { error: 'We could not save your review. Please try again.' };
   }
 }

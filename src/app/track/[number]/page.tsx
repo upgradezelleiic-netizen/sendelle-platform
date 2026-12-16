@@ -1,7 +1,10 @@
+import { Fragment } from 'react';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getUser } from '@/lib/auth';
-import { getOrderByNumber, STATUS_LABEL, STEPS, WHATSAPP } from '@/lib/store';
+import { choiceText, getOrderByNumber, STATUS_LABEL, STEPS, WHATSAPP } from '@/lib/store';
+import UploadForm from '@/components/UploadForm';
+import { leaveReview } from '@/app/store-actions';
 import { naira2 } from '@/lib/format';
 import Confetti from '@/components/Confetti';
 
@@ -48,11 +51,26 @@ export default async function TrackOrder({ params, searchParams }: { params: Pro
         </ol>
       )}
 
+      {o.status === 'delivered' && !o.resellerId && (o.reviewed
+        ? <p className="tnote">⭐ Thank you for reviewing your gift!</p>
+        : <section className="box treview">
+            <h3>How was your gift?</h3>
+            <p className="note">Your review shows on the gift page with “Verified purchase”.</p>
+            <UploadForm action={leaveReview} className="gform" submitLabel="Post review" busyLabel="Posting...">
+              <input type="hidden" name="number" value={o.number} /><input type="hidden" name="k" value={o.accessKey} />
+              <div className="starpick" role="radiogroup" aria-label="Your rating">
+                {[5, 4, 3, 2, 1].map((n) => <Fragment key={n}><input type="radio" name="rating" value={n} id={`star${n}`} required /><label htmlFor={`star${n}`} title={`${n} star${n > 1 ? 's' : ''}`}>★</label></Fragment>)}
+              </div>
+              <input name="name" required maxLength={60} defaultValue={o.senderName.split(' ')[0]} placeholder="Your name" aria-label="Your name" />
+              <textarea name="text" required rows={3} maxLength={600} placeholder="What did you or the recipient think?" aria-label="Your review" />
+            </UploadForm>
+          </section>)}
+
       <section className="box tdetail">
         <h3>Order details</h3>
         <div className="tprod">
           {(o.chosenImage ?? o.productImage) ? <img src={`/api/img/${o.chosenImage ?? o.productImage}`} alt="" /> : <span className="pnoimg">🎁</span>}
-          <div><b>{o.productName}</b><span className="note">Quantity {o.qty}{o.chosenImage ? ` · Design ${o.chosenDesign ?? ''} (your choice)` : ''}</span></div>
+          <div><b>{o.productName}</b><span className="note">Quantity {o.qty}{choiceText(o) ? ` · ${choiceText(o)}` : ''}</span></div>
         </div>
         <div className="srow"><span>Gift{o.qty > 1 ? ` × ${o.qty}` : ''}</span><span>{naira2(o.unitKobo * o.qty)}</span></div>
         <div className="srow"><span>Delivery</span><span>{naira2(o.deliveryKobo)}</span></div>

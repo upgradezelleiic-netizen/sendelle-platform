@@ -3,7 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { requireAdmin } from '@/lib/auth';
 import { query } from '@/lib/server';
 import { logAdmin } from '@/lib/audit';
-import { ensureStore, isUuid, saveImage, setOrderStatus, STATUSES, type OrderStatus } from '@/lib/store';
+import { ensureStore, isUuid, parseSizes, saveImage, setOrderStatus, STATUSES, type OrderStatus } from '@/lib/store';
 import type { ActionResult } from '@/app/store-actions';
 
 const s = (f: FormData, k: string, max = 200) => String(f.get(k) ?? '').trim().slice(0, max);
@@ -28,17 +28,22 @@ export async function saveStoreProduct(f: FormData): Promise<ActionResult> {
     const deliveryText = s(f, 'delivery_text', 40) || (sameDay ? 'Same day' : '2-10 days');
     const featured = Math.max(0, Math.min(999, Math.round(Number(s(f, 'featured')) || 0)));
     const pickDesign = f.get('pick_design') === 'on';
+    const sizes = JSON.stringify(parseSizes(s(f, 'sizes', 2000)));
     const photos = f.getAll('photos').filter((p): p is File => p instanceof File && p.size > 0);
 
     let pid = id;
     if (id) {
       if (!isUuid(id)) return { error: 'Unknown gift.' };
-      await query(`update store_products set name=$2, category=$3, description=$4, price_kobo=$5, delivery_kobo=$6, same_day=$7, delivery_text=$8, active=$9, featured=$10, pick_design=$11, updated_at=now() where id=$1`,
-        [id, name, category, description, price, delivery, sameDay, deliveryText, active, featured, pickDesign]);
+      await query(`update store_products set name=$2, category=$3, description=$4, price_kobo=$5, delivery_kobo=$6, same_day=$7, delivery_text=$8, active=$9, featured=$10, pick_design=$11, sizes=$12::jsonb, updated_at=now() where id=$1`,
+        [id, name, category, description, price, delivery, sameDay, deliveryText, active, featured, pickDesign, sizes]);
+      for (const [k, v] of f.entries()) {
+        const img = k.startsWith('label_') ? k.slice(6) : '';
+        if (isUuid(img)) await query(`update store_images set label = $3 where id = $1 and product_id = $2`, [img, id, String(v).trim().slice(0, 40) || null]);
+      }
     } else {
       if (!photos.length) return { error: 'Add at least one photo.' };
-      const [r] = await query(`insert into store_products (name, category, description, price_kobo, delivery_kobo, same_day, delivery_text, active, featured, pick_design) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) returning id`,
-        [name, category, description, price, delivery, sameDay, deliveryText, active, featured, pickDesign]);
+      const [r] = await query(`insert into store_products (name, category, description, price_kobo, delivery_kobo, same_day, delivery_text, active, featured, pick_design, sizes) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11::jsonb) returning id`,
+        [name, category, description, price, delivery, sameDay, deliveryText, active, featured, pickDesign, sizes]);
       pid = r.id;
     }
     const [{ n }] = await query(`select coalesce(max(position), -1) + 1 as n from store_images where product_id = $1`, [pid]);
@@ -99,10 +104,11 @@ export async function addReview(f: FormData): Promise<ActionResult> {
     if (!name || !text) return { error: 'Add the customer name and what they said.' };
     const photo = f.get('photo');
     const image = photo instanceof File && photo.size > 0 ? await saveImage(photo, 'product', null) : null;
-    await query('insert into store_reviews (name, city, text, rating, image) values ($1,$2,$3,$4,$5)', [name, city || null, text, rating, image]);
+    const product = s(f, 'product', 40);
+    await query('insert into store_reviews (name, city, text, rating, image, product_id) values ($1,$2,$3,$4,$5,$6)', [name, city || null, text, rating, image, isUuid(product) ? product : null]);
     await logAdmin(a.id, 'review_added', { name });
-    revalidatePath('/'); revalidatePath('/admin/reviews');
-    return { ok: 'Review added to your homepage.' };
+    revalidatePath('/'); revalidatePath('/admin/reviews'); if (isUuid(product)) revalidatePath(`/gift/${product}`);
+    return { ok: 'Review added.' };
   } catch (e: any) { return { error: e?.message ? String(e.message) : 'Could not save. Try again.' }; }
 }
 export async function toggleReview(f: FormData) {

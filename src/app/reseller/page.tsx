@@ -2,7 +2,7 @@ import Link from 'next/link';
 import type { Metadata } from 'next';
 import { getUser } from '@/lib/auth';
 import { getReseller, listApiKeys, resellerOrders, resellerUnit, walletHistory } from '@/lib/resellers';
-import { BANK, listProducts, SHORT_LABEL } from '@/lib/store';
+import { BANK, designName, listProducts, SHORT_LABEL } from '@/lib/store';
 import { naira2 } from '@/lib/format';
 import UploadForm from '@/components/UploadForm';
 import NewKey from '@/components/NewKey';
@@ -112,10 +112,11 @@ export default async function ResellerPage() {
             <div className="inline">
               <label className="fld">Gift<select name="product" required defaultValue="">
                 <option value="" disabled>Choose a gift</option>
-                {sample.map((p) => <option key={p.id} value={p.id}>{p.name}{p.pickDesign && p.images.length > 1 ? ` (${p.images.length} designs)` : ''} · your price {naira2(resellerUnit(p.priceKobo, rs.discountBps))} + {naira2(p.deliveryKobo)} delivery</option>)}
+                {sample.map((p) => <option key={p.id} value={p.id}>{p.name}{p.pickDesign && p.images.length > 1 ? ` (designs: ${p.images.map((_, i) => `${i + 1} ${designName(p, i)}`).join(', ')})` : ''}{p.sizes.length ? ` (sizes: ${p.sizes.map((x) => x.name).join(', ')})` : ''} · your price {naira2(resellerUnit(p.priceKobo, rs.discountBps))} + {naira2(p.deliveryKobo)} delivery</option>)}
               </select></label>
               <label className="fld">Quantity<input name="qty" type="number" min="1" max="50" defaultValue="1" required /></label>
               <label className="fld">Design number (only for gifts with designs)<input name="design" type="number" min="1" max="20" placeholder="e.g. 2" /></label>
+              <label className="fld">Size (only for gifts with sizes)<input name="size" placeholder="e.g. 4PCS" /></label>
             </div>
             <div className="inline">
               <label className="fld">Recipient name<input name="recipient_name" required /></label>

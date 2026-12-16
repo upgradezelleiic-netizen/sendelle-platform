@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { listProducts, type StoreProduct } from '@/lib/store';
+import { designName, listProducts, type StoreProduct } from '@/lib/store';
 import { CATEGORIES, catLabel } from '@/lib/categories';
 import { naira2 } from '@/lib/format';
 import UploadForm from '@/components/UploadForm';
@@ -24,6 +24,12 @@ function Fields({ p }: { p?: StoreProduct }) {
       <label className="fld">Delivery time<input name="delivery_text" defaultValue={p?.deliveryText ?? '2-10 days'} placeholder="2-10 days" /></label>
     </div>
     <label className="fld">Description<textarea name="description" rows={4} defaultValue={p?.description} placeholder="What is in the gift, size, colours, what the recipient gets..." /></label>
+    <label className="fld">Sizes or options with extra price (optional, one per line)
+      <textarea name="sizes" rows={3} defaultValue={p?.sizes.map((x) => `${x.name} = ${x.extraKobo / 100}`).join('\n')} placeholder={'2PCS = 0\n4PCS = 20000\n6PCS = 35000'} />
+      <span className="note">Write the name, then = and how much to add to the price. Customers must pick one, and the price updates.</span></label>
+    {p && p.images.length > 1 && <fieldset className="dnames"><legend>Design names (customers see these when they choose)</legend>
+      {p.images.map((id, i) => <label key={id}><img src={`/api/img/${id}`} alt="" /><input name={`label_${id}`} defaultValue={p.labels[i]} maxLength={40} placeholder={`Design ${i + 1}, e.g. White`} /></label>)}
+    </fieldset>}
     <label className="fld">{p ? 'Add more photos' : 'Photos (the first one is the cover)'}<input type="file" name="photos" accept="image/*" multiple data-resize="1400" required={!p} /></label>
     <div className="checks">
       <label><input type="checkbox" name="same_day" defaultChecked={p?.sameDay} /> Same day delivery</label>
@@ -52,12 +58,12 @@ export default async function Gifts({ searchParams }: { searchParams: Promise<{ 
       <details className="panel gitem" key={p.id}>
         <summary>
           {p.images[0] ? <img src={`/api/img/${p.images[0]}`} alt="" /> : <span className="pnoimg">🎁</span>}
-          <span className="gsum"><b>{p.name}</b><span className="note">{catLabel(p.category)} · {naira2(p.priceKobo)} + {naira2(p.deliveryKobo)} delivery · {p.images.length} photo{p.images.length === 1 ? '' : 's'}</span></span>
+          <span className="gsum"><b>{p.name}</b><span className="note">{catLabel(p.category)} · {naira2(p.priceKobo)} + {naira2(p.deliveryKobo)} delivery · {p.images.length} photo{p.images.length === 1 ? '' : 's'}{p.sizes.length ? ` · ${p.sizes.length} sizes` : ''}</span></span>
           <span className={'pill ' + (p.active ? 'ok' : 'warn')}>{p.active ? 'In shop' : 'Hidden'}</span>
         </summary>
         {p.images.length > 0 && <div className="gphotos">{p.images.map((id, i) => (
           <div key={id} className="gph"><img src={`/api/img/${id}`} alt="" />
-            {p.pickDesign && <span className="pill">Design {i + 1}</span>}{i === 0 ? <span className="pill ok">Cover</span> : <form action={makeCoverImage}><input type="hidden" name="image" value={id} /><input type="hidden" name="product" value={p.id} /><button className="chip">Make cover</button></form>}
+            {p.pickDesign && <span className="pill">{designName(p, i)}</span>}{i === 0 ? <span className="pill ok">Cover</span> : <form action={makeCoverImage}><input type="hidden" name="image" value={id} /><input type="hidden" name="product" value={p.id} /><button className="chip">Make cover</button></form>}
             <form action={deleteStoreImage}><input type="hidden" name="image" value={id} /><button className="chip">Remove</button></form>
           </div>))}</div>}
         <UploadForm action={saveStoreProduct} className="gform" submitLabel="Save changes" busyLabel="Saving..."><Fields p={p} /></UploadForm>

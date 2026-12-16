@@ -1,11 +1,11 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import UploadForm from './UploadForm';
 import { placeOrder } from '@/app/store-actions';
 import { naira2 } from '@/lib/format';
 
 type Props = {
-  product: { id: string; name: string; priceKobo: number; deliveryKobo: number; images: string[]; pickDesign: boolean };
+  product: { id: string; name: string; priceKobo: number; deliveryKobo: number; images: string[]; pickDesign: boolean; labels: string[]; sizes: { name: string; extraKobo: number }[] };
   bank: { bank: string; number: string; name: string };
   prefill: { name: string; email: string };
   countries: [string, string][];
@@ -24,9 +24,29 @@ export default function OrderForm({ product, bank, prefill, countries }: Props) 
   const [qty, setQty] = useState(1);
   const [design, setDesign] = useState<number | null>(null);
   const designs = product.pickDesign && product.images.length > 1 ? product.images : [];
+  const [size, setSize] = useState<number | null>(product.sizes.length === 1 ? 0 : null);
+  const nameOf = (i: number) => product.labels[i] || `Design ${i + 1}`;
   const [shot, setShot] = useState<string | null>(null);
+  const box = useRef<HTMLDivElement>(null);
+  /** show the chosen design in the big photo gallery too */
+  const choose = (i: number) => {
+    setDesign(i);
+    const g = document.querySelector<HTMLElement>('.gallery'), img = g?.children[i] as HTMLElement | undefined;
+    if (g && img) g.scrollTo({ left: img.offsetLeft - g.offsetLeft, behavior: 'smooth' });
+  };
+  /** sticky button: place the order when everything is filled, otherwise take the customer to the next thing to fill */
+  const buy = () => {
+    const form = box.current?.closest('form');
+    if (!form) return;
+    if (form.checkValidity()) { form.requestSubmit(); return; }
+    const bad = form.querySelector<HTMLElement>(':invalid:not(fieldset)');
+    const target = (bad?.closest('.osec') as HTMLElement | null) ?? bad;
+    target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (bad && bad.getAttribute('type') !== 'radio' && bad.getAttribute('type') !== 'file') setTimeout(() => bad.focus({ preventScroll: true }), 450);
+  };
   useEffect(() => () => { if (shot) URL.revokeObjectURL(shot); }, [shot]);
-  const items = product.priceKobo * qty, total = items + product.deliveryKobo;
+  const extra = size === null ? 0 : product.sizes[size].extraKobo, unitPrice = product.priceKobo + extra;
+  const items = unitPrice * qty, total = items + product.deliveryKobo;
   const totalText = naira2(total);
 
   return (
@@ -37,13 +57,13 @@ export default function OrderForm({ product, bank, prefill, countries }: Props) 
 
       {designs.length > 0 && (
         <div className="osec">
-          <h3><span aria-hidden="true">🎨</span> Choose your design</h3>
+          <h3><span aria-hidden="true">🎨</span> Choose your design{design !== null && <em> · {nameOf(design)}</em>}</h3>
           <div className="designs" role="radiogroup" aria-label="Design">
             {designs.map((img, i) => (
               <label key={img} className={'design' + (design === i ? ' on' : '')}>
-                <input type="radio" name="design" value={i + 1} required checked={design === i} onChange={() => setDesign(i)} />
-                <img src={`/api/img/${img}`} alt={`Design ${i + 1}`} loading="lazy" />
-                <span>Design {i + 1}{design === i ? ' ✓' : ''}</span>
+                <input type="radio" name="design" value={i + 1} required checked={design === i} onChange={() => choose(i)} />
+                <img src={`/api/img/${img}`} alt={nameOf(i)} loading="lazy" />
+                <span>{nameOf(i)}</span>{design === i && <i className="dtick" aria-hidden="true">✓</i>}
               </label>
             ))}
           </div>
@@ -51,7 +71,21 @@ export default function OrderForm({ product, bank, prefill, countries }: Props) 
         </div>
       )}
 
-      <div className="osec">
+      {product.sizes.length > 0 && (
+        <div className="osec">
+          <h3><span aria-hidden="true">📏</span> Choose size</h3>
+          <div className="sizes" role="radiogroup" aria-label="Size">
+            {product.sizes.map((x, i) => (
+              <label key={x.name} className={'sizeopt' + (size === i ? ' on' : '')}>
+                <input type="radio" name="size" value={x.name} required checked={size === i} onChange={() => setSize(i)} />
+                <b>{x.name}</b>{x.extraKobo > 0 && <span>+{naira2(x.extraKobo)}</span>}
+              </label>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="osec" ref={box}>
         <h3><span aria-hidden="true">🎁</span> Your order</h3>
         <div className="qtyrow"><span>Quantity</span>
           <div className="qty"><button type="button" onClick={() => setQty(Math.max(1, qty - 1))} aria-label="One fewer">−</button><b key={qty} aria-live="polite">{qty}</b><button type="button" onClick={() => setQty(Math.min(50, qty + 1))} aria-label="One more">+</button></div>
@@ -89,7 +123,7 @@ export default function OrderForm({ product, bank, prefill, countries }: Props) 
 
       <div className="osec">
         <h3 className="blue"><span aria-hidden="true">🧾</span> Payment summary</h3>
-        <div className="srow"><span>Base price{qty > 1 ? ` (${naira2(product.priceKobo)} × ${qty})` : ''}</span><span>{naira2(items)}</span></div>
+        <div className="srow"><span>{size !== null ? product.sizes[size].name : 'Base price'}{design !== null ? ` · ${nameOf(design)}` : ''}{qty > 1 ? ` (${naira2(unitPrice)} × ${qty})` : ''}</span><span>{naira2(items)}</span></div>
         <div className="srow"><span>Delivery</span><span>{naira2(product.deliveryKobo)}</span></div>
         <div className="srow tot"><span>Total</span><b>{totalText}</b></div>
       </div>
@@ -114,6 +148,10 @@ export default function OrderForm({ product, bank, prefill, countries }: Props) 
           {shot ? <><img src={shot} alt="Your payment screenshot" /><span>Tap to change screenshot</span></> : <><b>Tap to upload your screenshot</b><span>JPG or PNG of your successful transfer</span></>}
         </label>
         <p className="ohint left">Your order goes to our team right away. We confirm your payment, then start preparing your gift.</p>
+      </div>
+
+      <div className="buybar">
+        <button type="button" onClick={buy}><span>{shot ? 'Place order' : 'Purchase Now'}</span><b key={total}>{totalText}</b><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg></button>
       </div>
     </UploadForm>
   );

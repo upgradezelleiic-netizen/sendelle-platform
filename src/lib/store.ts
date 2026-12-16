@@ -71,6 +71,13 @@ const DDL = [
   `create unique index if not exists store_orders_reseller_ref on store_orders (reseller_id, reseller_ref) where reseller_ref is not null`,
   `alter table store_products add column if not exists pick_design boolean not null default false`,
   `alter table store_orders add column if not exists chosen_image uuid`,
+  `alter table store_images add column if not exists label text`,
+  `alter table store_products add column if not exists sizes jsonb not null default '[]'`,
+  `alter table store_orders add column if not exists size_name text`,
+  `alter table store_reviews add column if not exists product_id uuid references store_products on delete set null`,
+  `alter table store_reviews add column if not exists order_id uuid references store_orders on delete set null`,
+  `create unique index if not exists store_reviews_order on store_reviews (order_id) where order_id is not null`,
+  `create index if not exists store_reviews_product on store_reviews (product_id, created_at desc)`,
   `create table if not exists store_settings (key text primary key, value jsonb, updated_at timestamptz not null default now())`,
   `create table if not exists store_ticker (
      id uuid primary key default gen_random_uuid(), text text not null, url text, position int not null default 0, active boolean not null default true, created_at timestamptz not null default now())`,
@@ -99,15 +106,21 @@ export function ensureStore(): Promise<void> {
 export interface StoreProduct {
   id: string; name: string; category: string; description: string; priceKobo: number; deliveryKobo: number;
   sameDay: boolean; deliveryText: string; active: boolean; featured: number; images: string[]; createdAt: string; pickDesign: boolean;
+  /** design names, same order as images ('' = not named) */ labels: string[];
+  /** size options; extraKobo is added to the price */ sizes: Size[];
 }
+export interface Size { name: string; extraKobo: number }
+export const designName = (p: { labels: string[] }, i: number) => p.labels[i] || `Design ${i + 1}`;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const isUuid = (s: string) => UUID.test(s);
 
 export const toProduct = (r: any): StoreProduct => ({
   id: r.id, name: r.name, category: r.category, description: r.description ?? '', priceKobo: Number(r.price_kobo), deliveryKobo: Number(r.delivery_kobo),
   sameDay: r.same_day, deliveryText: r.delivery_text, active: r.active, featured: r.featured, images: r.images ?? [], createdAt: r.created_at, pickDesign: !!r.pick_design,
+  labels: r.labels ?? [], sizes: Array.isArray(r.sizes) ? r.sizes.map((x: any) => ({ name: String(x.name), extraKobo: Number(x.extraKobo) || 0 })) : [],
 });
-export const PRODUCT_SELECT = `select p.*, coalesce((select array_agg(i.id::text order by i.position, i.created_at) from store_images i where i.product_id = p.id and i.kind = 'product'), '{}'::text[]) as images from store_products p`;
+export const PRODUCT_SELECT = `select p.*, coalesce((select array_agg(i.id::text order by i.position, i.created_at) from store_images i where i.product_id = p.id and i.kind = 'product'), '{}'::text[]) as images,
+  coalesce((select array_agg(coalesce(i.label, '') order by i.position, i.created_at) from store_images i where i.product_id = p.id and i.kind = 'product'), '{}'::text[]) as labels from store_products p`;
 const SORTS: Record<string, string> = {
   featured: 'p.featured desc, p.created_at desc', low: 'p.price_kobo asc', high: 'p.price_kobo desc', new: 'p.created_at desc',
 };
@@ -160,14 +173,18 @@ export interface StoreOrder {
   street: string; apartment: string | null; city: string; state: string | null; country: string; zip: string | null;
   notes: string | null; loveNote: string | null; deliverOn: string | null; proofImage: string | null;
   status: OrderStatus; adminNote: string | null; createdAt: string; events: { status: OrderStatus; note: string | null; at: string }[];
-  chosenImage: string | null; chosenDesign: number | null;
-  resellerId: string | null; resellerRef: string | null; resellerName: string | null; retailUnitKobo: number | null; walletPaid: boolean; refunded: boolean;
+  chosenImage: string | null; chosenDesign: number | null; chosenLabel: string | null; sizeName: string | null;
+  resellerId: string | null; resellerRef: string | null; resellerName: string | null; retailUnitKobo: number | null; walletPaid: boolean; refunded: boolean; reviewed: boolean;
 }
+/** What the customer picked, e.g. "White · 4PCS" */
+export const choiceText = (o: StoreOrder) => [o.chosenImage ? (o.chosenLabel || `Design ${o.chosenDesign ?? '?'}`) : null, o.sizeName].filter(Boolean).join(' · ');
 export const ORDER_SELECT = `select o.*,
   (select i.id::text from store_images i where i.product_id = o.product_id and i.kind = 'product' order by i.position, i.created_at limit 1) as product_image,
   coalesce((select jsonb_agg(jsonb_build_object('status', e.status, 'note', e.note, 'at', e.at) order by e.at) from store_order_events e where e.order_id = o.id), '[]') as events,
   (select r.business_name from store_resellers r where r.user_id = o.reseller_id) as reseller_name,
-  (select x.n from (select i.id, row_number() over (order by i.position, i.created_at) as n from store_images i where i.product_id = o.product_id and i.kind = 'product') x where x.id = o.chosen_image) as chosen_design
+  (select x.n from (select i.id, row_number() over (order by i.position, i.created_at) as n from store_images i where i.product_id = o.product_id and i.kind = 'product') x where x.id = o.chosen_image) as chosen_design,
+  (select i.label from store_images i where i.id = o.chosen_image) as chosen_label,
+  exists (select 1 from store_reviews rv where rv.order_id = o.id) as reviewed
   from store_orders o`;
 export const toOrder = (r: any): StoreOrder => ({
   id: r.id, number: r.number, accessKey: r.access_key, productId: r.product_id, productName: r.product_name, productImage: r.product_image,
@@ -177,6 +194,7 @@ export const toOrder = (r: any): StoreOrder => ({
   deliverOn: r.deliver_on ? String(r.deliver_on).slice(0, 10) : null, proofImage: r.proof_image, status: r.status, adminNote: r.admin_note,
   createdAt: r.created_at, events: r.events ?? [],
   chosenImage: r.chosen_image ?? null, chosenDesign: r.chosen_design == null ? null : Number(r.chosen_design),
+  chosenLabel: r.chosen_label || null, sizeName: r.size_name ?? null, reviewed: !!r.reviewed,
   resellerId: r.reseller_id ?? null, resellerRef: r.reseller_ref ?? null, resellerName: r.reseller_name ?? null,
   retailUnitKobo: r.retail_unit_kobo == null ? null : Number(r.retail_unit_kobo), walletPaid: !!r.wallet_paid, refunded: !!r.refunded,
 });
@@ -185,7 +203,7 @@ export interface NewOrder {
   product: StoreProduct; qty: number; customerId: string | null;
   senderName: string; senderEmail: string; senderPhone: string; recipientName: string; recipientPhone: string;
   street: string; apartment: string; city: string; state: string; country: string; zip: string; notes: string; loveNote: string; deliverOn: string | null;
-  proof: File; chosenImage: string | null;
+  proof: File; chosenImage: string | null; size: Size | null;
 }
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const orderNumber = () => 'DG' + Array.from(randomBytes(6), (b) => ALPHA[b % ALPHA.length]).join('');
@@ -194,18 +212,18 @@ export const orderNumber = () => 'DG' + Array.from(randomBytes(6), (b) => ALPHA[
 export async function createOrder(o: NewOrder): Promise<{ number: string; key: string }> {
   await ensureStore();
   const proof = await saveImage(o.proof, 'proof', null);
-  const unit = o.product.priceKobo, delivery = o.product.deliveryKobo, total = unit * o.qty + delivery;
+  const unit = o.product.priceKobo + (o.size?.extraKobo ?? 0), delivery = o.product.deliveryKobo, total = unit * o.qty + delivery;
   const key = randomBytes(12).toString('hex');
   for (let attempt = 0; attempt < 5; attempt++) {
     const number = orderNumber();
     try {
       const [r] = await query(
         `insert into store_orders (number, access_key, product_id, product_name, unit_kobo, delivery_kobo, qty, total_kobo, customer_id,
-           sender_name, sender_email, sender_phone, recipient_name, recipient_phone, street, apartment, city, state, country, zip, notes, love_note, deliver_on, proof_image, chosen_image)
-         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25) returning id`,
+           sender_name, sender_email, sender_phone, recipient_name, recipient_phone, street, apartment, city, state, country, zip, notes, love_note, deliver_on, proof_image, chosen_image, size_name)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26) returning id`,
         [number, key, o.product.id, o.product.name, unit, delivery, o.qty, total, o.customerId, o.senderName, o.senderEmail, o.senderPhone,
           o.recipientName, o.recipientPhone, o.street, o.apartment || null, o.city, o.state || null, o.country, o.zip || null, o.notes || null,
-          o.loveNote || null, o.deliverOn, proof, o.chosenImage]);
+          o.loveNote || null, o.deliverOn, proof, o.chosenImage, o.size?.name ?? null]);
       await query(`insert into store_order_events (order_id, status, note) values ($1, 'awaiting_payment', 'Order placed with payment screenshot')`, [r.id]);
       return { number, key };
     } catch (e: any) { if (e?.code !== '23505') throw e; }
@@ -248,13 +266,36 @@ export async function setOrderStatus(id: string, status: OrderStatus, note: stri
 export const samePhone = (a: string, b: string) => { const d = (s: string) => s.replace(/\D/g, '').slice(-10); return d(a).length >= 7 && d(a) === d(b); };
 
 /* ---------- happy customers (real reviews the admin adds) ---------- */
-export interface Review { id: string; name: string; city: string | null; text: string; rating: number; image: string | null; active: boolean; createdAt: string }
+export interface Review { id: string; name: string; city: string | null; text: string; rating: number; image: string | null; active: boolean; createdAt: string; productId: string | null; productName: string | null; verified: boolean }
+const toReview = (r: any): Review => ({
+  id: r.id, name: r.name, city: r.city, text: r.text, rating: r.rating, image: r.image, active: r.active, createdAt: r.created_at,
+  productId: r.product_id ?? null, productName: r.product_name ?? null, verified: !!r.order_id,
+});
 export async function listReviews(all = false): Promise<Review[]> {
   if (!hasDb()) return [];
   await ensureStore();
-  return (await query(`select * from store_reviews where ($1::boolean or active) order by created_at desc limit 60`, [all])).map((r) => ({
-    id: r.id, name: r.name, city: r.city, text: r.text, rating: r.rating, image: r.image, active: r.active, createdAt: r.created_at,
-  }));
+  return (await query(`select v.*, p.name as product_name from store_reviews v left join store_products p on p.id = v.product_id
+    where ($1::boolean or v.active) order by v.created_at desc limit ${all ? 300 : 60}`, [all])).map(toReview);
+}
+export async function productReviews(productId: string): Promise<{ list: Review[]; avg: number; count: number }> {
+  if (!hasDb() || !isUuid(productId)) return { list: [], avg: 0, count: 0 };
+  await ensureStore();
+  const rows = await query(`select * from store_reviews where product_id = $1 and active order by created_at desc limit 50`, [productId]);
+  const [s] = await query(`select count(*)::int as n, coalesce(avg(rating), 0)::float as a from store_reviews where product_id = $1 and active`, [productId]);
+  return { list: rows.map(toReview), avg: Number(s.a), count: Number(s.n) };
+}
+/** A customer reviews a gift once their order has been delivered. One review per order, shown with "Verified purchase". */
+export async function addOrderReview(o: StoreOrder, name: string, rating: number, text: string): Promise<boolean> {
+  await ensureStore();
+  const r = await query(`insert into store_reviews (name, text, rating, product_id, order_id) select $1, $2, $3, p.id, $4 from (select $5::uuid as id) x
+    left join store_products p on p.id = x.id on conflict do nothing returning id`, [name, text, rating, o.id, o.productId]);
+  return r.length > 0;
+}
+/** Other gifts to show under a product: same category first, then featured ones. */
+export async function relatedProducts(p: StoreProduct, n = 8): Promise<StoreProduct[]> {
+  if (!hasDb()) return [];
+  await ensureStore();
+  return (await query(`${PRODUCT_SELECT} where p.active and p.id <> $1 order by (p.category = $2) desc, p.featured desc, p.created_at desc limit $3`, [p.id, p.category, n])).map(toProduct);
 }
 
 /** Validates a customer's design choice. Returns the image id, null when the gift has no design choice, or an error message. */
@@ -264,4 +305,20 @@ export function pickDesign(p: StoreProduct, raw: string): { image: string | null
   const byNumber = /^\d{1,2}$/.test(v) ? p.images[Number(v) - 1] : undefined;
   const img = byNumber ?? (p.images.includes(v) ? v : undefined);
   return img ? { image: img } : { error: `Choose a design (1 to ${p.images.length}).` };
+}
+/** Validates the size the customer picked (by name or 1-based number). Gifts without sizes return null. */
+export function pickSize(p: StoreProduct, raw: string): { size: Size | null } | { error: string } {
+  if (!p.sizes.length) return { size: null };
+  const v = raw.trim();
+  const size = p.sizes.find((x) => x.name.toLowerCase() === v.toLowerCase()) ?? (/^\d{1,2}$/.test(v) ? p.sizes[Number(v) - 1] : undefined);
+  return size ? { size } : { error: `Choose a size: ${p.sizes.map((x) => x.name).join(', ')}.` };
+}
+/** "2PCS = 0" / "4PCS = 20000" lines from the admin form → sizes. */
+export function parseSizes(text: string): Size[] {
+  return text.split(/\n+/).map((l) => l.trim()).filter(Boolean).slice(0, 12).map((l) => {
+    const m = l.match(/^(.*?)\s*(?:[=:]|\+)\s*₦?\s*([\d,.]+)\s*$/);
+    const name = (m ? m[1] : l).trim().slice(0, 40);
+    const extra = m ? Number(m[2].replace(/,/g, '')) : 0;
+    return { name, extraKobo: Number.isFinite(extra) && extra > 0 ? Math.round(extra * 100) : 0 };
+  }).filter((x) => x.name);
 }
