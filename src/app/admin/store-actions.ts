@@ -143,3 +143,73 @@ export async function adjustWalletAction(f: FormData) {
   if (await adjustWallet(id, Math.round(amt * 100), s(f, 'note', 200))) await logAdmin(a.id, 'wallet_adjust', { id, amount: amt });
   revalidatePath('/admin/resellers');
 }
+
+/* ---------- announcements ---------- */
+const refreshAll = () => { revalidatePath('/', 'layout'); revalidatePath('/admin/announcements'); };
+const cleanUrl = (u: string) => (!u ? null : /^(https?:\/\/|\/)/i.test(u) ? u : `https://${u}`);
+/** A datetime-local value is Lagos time (UTC+1, no daylight saving). */
+const lagos = (v: string) => (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v) ? `${v}:00+01:00` : null);
+
+export async function saveTicker(f: FormData) {
+  const a = await requireAdmin(); await ensureStore();
+  const id = s(f, 'id'), text = s(f, 'text', 140), url = cleanUrl(s(f, 'url', 300)), active = f.get('active') === 'on';
+  if (!text) return;
+  if (id && isUuid(id)) await query('update store_ticker set text = $2, url = $3, active = $4 where id = $1', [id, text, url, active]);
+  else await query('insert into store_ticker (text, url, position) values ($1, $2, (select coalesce(max(position), 0) + 1 from store_ticker))', [text, url]);
+  await logAdmin(a.id, 'ticker_saved', { id, text });
+  refreshAll();
+}
+export async function moveTicker(f: FormData) {
+  await requireAdmin(); await ensureStore();
+  const id = s(f, 'id'), dir = s(f, 'dir') === 'up' ? -1 : 1;
+  if (!isUuid(id)) return;
+  const rows = await query('select id from store_ticker order by position, created_at');
+  const ids = rows.map((r) => r.id as string), i = ids.indexOf(id), j = i + dir;
+  if (i < 0 || j < 0 || j >= ids.length) return;
+  [ids[i], ids[j]] = [ids[j], ids[i]];
+  await query('update store_ticker t set position = x.pos from unnest($1::uuid[]) with ordinality as x(id, pos) where t.id = x.id', [ids]);
+  refreshAll();
+}
+export async function deleteTicker(f: FormData) {
+  await requireAdmin(); await ensureStore();
+  const id = s(f, 'id'); if (isUuid(id)) await query('delete from store_ticker where id = $1', [id]);
+  refreshAll();
+}
+
+export async function saveAnnouncement(f: FormData): Promise<ActionResult> {
+  const a = await requireAdmin();
+  try {
+    await ensureStore();
+    const id = s(f, 'id'), title = s(f, 'title', 120), body = s(f, 'body', 1000);
+    if (!title) return { error: 'Give the announcement a title.' };
+    const audience = ['everyone', 'customers', 'resellers'].includes(s(f, 'audience')) ? s(f, 'audience') : 'everyone';
+    const start = lagos(s(f, 'starts_at')), end = lagos(s(f, 'ends_at'));
+    if (start && end && Date.parse(end) <= Date.parse(start)) return { error: 'The end time must be after the start time.' };
+    const btnText = s(f, 'button_text', 40) || null, btnUrl = cleanUrl(s(f, 'button_url', 300));
+    if (btnText && !btnUrl) return { error: 'Add a link for the button, or leave the button text empty.' };
+    const active = f.get('active') === 'on';
+    const photo = f.get('image');
+    const image = photo instanceof File && photo.size > 0 ? await saveImage(photo, 'product', null) : null;
+    if (id) {
+      if (!isUuid(id)) return { error: 'Unknown announcement.' };
+      await query(`update store_announcements set title=$2, body=$3, image=coalesce($4, case when $11 then null else image end), button_text=$5, button_url=$6, audience=$7,
+        starts_at=$8, ends_at=$9, active=$10, updated_at=now() where id=$1`, [id, title, body, image, btnText, btnUrl, audience, start, end, active, f.get('remove_image') === 'on']);
+    } else {
+      await query(`insert into store_announcements (title, body, image, button_text, button_url, audience, starts_at, ends_at, active) values ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+        [title, body, image, btnText, btnUrl, audience, start, end, active]);
+    }
+    await logAdmin(a.id, id ? 'announcement_updated' : 'announcement_added', { title, audience });
+    refreshAll();
+    return { ok: id ? 'Saved.' : 'Announcement created.' };
+  } catch (e: any) { return { error: e?.message ? String(e.message) : 'Could not save. Try again.' }; }
+}
+export async function toggleAnnouncement(f: FormData) {
+  await requireAdmin(); await ensureStore();
+  const id = s(f, 'id'); if (isUuid(id)) await query('update store_announcements set active = not active, updated_at = now() where id = $1', [id]);
+  refreshAll();
+}
+export async function deleteAnnouncement(f: FormData) {
+  await requireAdmin(); await ensureStore();
+  const id = s(f, 'id'); if (isUuid(id) && f.get('confirm') === 'on') await query('delete from store_announcements where id = $1', [id]);
+  refreshAll();
+}

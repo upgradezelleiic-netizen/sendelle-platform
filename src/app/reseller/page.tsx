@@ -8,6 +8,7 @@ import UploadForm from '@/components/UploadForm';
 import NewKey from '@/components/NewKey';
 import { applyReseller, dropKey, orderForCustomer, topUp } from './actions';
 import { COUNTRIES } from '@/lib/countries';
+import { liveAnnouncements } from '@/lib/announce';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Resellers · Deedee Gifts', description: 'Sell Deedee Gifts at wholesale prices. Get an API key, connect your store and earn on every order.' };
@@ -66,13 +67,17 @@ export default async function ResellerPage() {
     </main>
   );
 
-  const [keys, tx, orders, sample] = await Promise.all([listApiKeys(u.id), walletHistory(u.id, 30), resellerOrders(u.id, 20), listProducts({ sort: 'featured' })]);
+  const [keys, tx, orders, sample, news] = await Promise.all([listApiKeys(u.id), walletHistory(u.id, 30), resellerOrders(u.id, 20), listProducts({ sort: 'featured' }), liveAnnouncements(['resellers'])]);
   const pendingTop = tx.filter((t) => t.kind === 'topup' && t.status === 'pending');
   const countries = Object.entries(COUNTRIES).map(([k, c]) => [k, c.name] as [string, string]).sort((a, b) => a[1].localeCompare(b[1]));
   return (
     <main className="wrap page reseller">
       <div className="row"><div><h1>{rs.businessName}</h1><p className="sub">Reseller dashboard · {rs.discountBps / 100}% off every gift</p></div><span className="cta" style={{ margin: 0 }}><a className="btn sm" href="#order">🎁 Order for a customer</a><Link className="btn sm ghost2" href="/reseller/docs">API docs</Link></span></div>
 
+      {news.map((n) => (
+        <div key={n.id} className="rsnews">{n.image && <img src={`/api/img/${n.image}`} alt="" />}
+          <div><b>📣 {n.title}</b>{n.body && <p>{n.body}</p>}{n.buttonText && n.buttonUrl && <a className="btn sm" href={n.buttonUrl}>{n.buttonText}</a>}</div></div>
+      ))}
       <div className="rsstats">
         <div className="rsbal"><span>Wallet balance</span><b>{naira2(rs.balanceKobo)}</b>{pendingTop.length > 0 && <small>{pendingTop.length} top-up waiting for confirmation</small>}</div>
         <div><span>Your discount</span><b>{rs.discountBps / 100}%</b></div>

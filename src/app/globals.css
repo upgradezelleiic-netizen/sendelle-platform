@@ -755,3 +755,28 @@ pre.code code{background:none;padding:0;color:inherit;font-size:inherit}
   @keyframes occmove{to{transform:translateX(-50%)}}
 }
 @media (prefers-reduced-motion:reduce){.occmq{overflow-x:auto}.occtrack>.occ[aria-hidden=true]{display:none}}
+
+/* ===================== Announcements ===================== */
+.annwrap{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:18px;background:rgba(20,6,40,.55);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.anncard{position:relative;width:min(440px,100%);max-height:calc(100vh - 36px);overflow:auto;background:var(--paper);color:var(--ink);border-radius:26px;box-shadow:0 40px 90px -30px rgba(0,0,0,.6)}
+.anncard>img{width:100%;max-height:260px;object-fit:cover;display:block}
+.annbody{padding:20px 22px 22px;display:grid;gap:8px}
+.annbody h2{font-family:'DM Sans',system-ui,sans-serif;font-weight:700;font-size:1.5rem;letter-spacing:-.02em;margin:2px 0}
+.annbody p{margin:0;color:var(--muted);line-height:1.6}
+.annbody .eyebrow{color:var(--brand)}
+.annbody .cta{margin-top:8px}
+.annx{position:absolute;top:10px;right:10px;width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:#2a1840;font-size:1rem;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.18);z-index:1}
+@media (prefers-reduced-motion:no-preference){.annwrap{animation:fadein .25s ease}.anncard{animation:annpop .45s cubic-bezier(.3,1.4,.5,1)}@keyframes fadein{from{opacity:0}}@keyframes annpop{from{opacity:0;transform:translateY(24px) scale(.94)}}}
+/* admin: top bar editor */
+.tkl{display:grid;gap:8px;margin:12px 0}
+.tkrow{display:flex;gap:8px;align-items:center;padding:8px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}.tkrow.off{opacity:.55}
+.tkmove{display:flex;flex-direction:column;gap:4px}.tkmove form{margin:0}.tkmove .chip{padding:2px 9px;font-size:.8rem}
+.tkedit{display:flex;gap:8px;align-items:center;flex:1;min-width:0;flex-wrap:wrap}
+.tkedit input:not([type=checkbox]){flex:1 1 180px;min-width:0;height:38px;border-radius:10px;border:1px solid var(--line);padding:0 10px;background:var(--paper);color:var(--ink);font-size:16px}
+.tkedit input[name=url]{flex-basis:140px}
+.tkon{display:flex;gap:4px;align-items:center;font-size:.85rem}
+.tkadd{margin-top:6px}
+/* reseller dashboard news */
+.rsnews{display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:18px;margin:12px 0;background:linear-gradient(135deg,#fff4d6,#fdeaff);border:1px solid #f5c451;color:#2a1840}
+.rsnews img{width:72px;height:72px;object-fit:cover;border-radius:12px;flex:none}
+.rsnews p{margin:4px 0 8px;color:#5a4670}

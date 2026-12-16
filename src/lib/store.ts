@@ -69,6 +69,18 @@ const DDL = [
   `alter table store_orders add column if not exists refunded boolean not null default false`,
   `create index if not exists store_orders_reseller on store_orders (reseller_id, created_at desc)`,
   `create unique index if not exists store_orders_reseller_ref on store_orders (reseller_id, reseller_ref) where reseller_ref is not null`,
+  `create table if not exists store_settings (key text primary key, value jsonb, updated_at timestamptz not null default now())`,
+  `create table if not exists store_ticker (
+     id uuid primary key default gen_random_uuid(), text text not null, url text, position int not null default 0, active boolean not null default true, created_at timestamptz not null default now())`,
+  `create table if not exists store_announcements (
+     id uuid primary key default gen_random_uuid(), title text not null, body text not null default '', image uuid references store_images on delete set null,
+     button_text text, button_url text, audience text not null default 'everyone' check (audience in ('everyone','customers','resellers')),
+     starts_at timestamptz, ends_at timestamptz, active boolean not null default true, created_at timestamptz not null default now(), updated_at timestamptz not null default now())`,
+  // fill the top bar with the starting messages once; after that the admin is in charge, even if they delete them all
+  `with s as (insert into store_settings (key, value) values ('ticker_seeded', 'true') on conflict do nothing returning key)
+   insert into store_ticker (text, url, position) select t.text, t.url, t.pos from s, (values
+     ('Pay in naira by bank transfer', null::text, 1), ('Delivery fee shown upfront', null, 2), ('Track every gift from order to doorstep', null, 3),
+     ('Same day delivery on selected gifts', null, 4), ('Add a love note to every gift', null, 5), ('Chat with us on WhatsApp', 'https://wa.me/2349035206681', 6)) as t(text, url, pos)`,
 ];
 let ready: Promise<void> | null = null;
 export function ensureStore(): Promise<void> {
