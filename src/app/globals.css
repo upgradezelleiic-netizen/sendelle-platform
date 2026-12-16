@@ -742,3 +742,16 @@ pre.code code{background:none;padding:0;color:inherit;font-size:inherit}
 .verb{display:inline-block;font-size:.72rem;font-weight:800;padding:3px 8px;border-radius:6px;letter-spacing:.04em;color:#fff}.verb.get{background:#2c7a4b}.verb.post{background:#1d4ed8}
 .docs table.t{margin-top:10px}
 @media (prefers-reduced-motion:no-preference){.rshero{animation:heroflow 14s ease-in-out infinite}.keybox{animation:popin .4s cubic-bezier(.3,1.5,.5,1)}}
+
+/* occasions: a row that moves by itself; pauses when touched or hovered */
+.occmq{margin-top:18px;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+.occtrack{display:flex;width:max-content}
+.occmq .occ{display:flex;flex-wrap:nowrap!important;gap:10px;margin:0!important;padding:6px 10px 10px 0!important;overflow:visible!important;flex:none}
+.occmq .occ a{flex:none;white-space:nowrap}
+@media(max-width:600px){.occmq{margin-left:-14px;margin-right:-14px}}
+@media (prefers-reduced-motion:no-preference){
+  .occtrack{animation:occmove 36s linear infinite}
+  .occmq:hover .occtrack,.occmq:active .occtrack,.occmq:focus-within .occtrack{animation-play-state:paused}
+  @keyframes occmove{to{transform:translateX(-50%)}}
+}
+@media (prefers-reduced-motion:reduce){.occmq{overflow-x:auto}.occtrack>.occ[aria-hidden=true]{display:none}}

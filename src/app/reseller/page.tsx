@@ -6,7 +6,8 @@ import { BANK, listProducts, SHORT_LABEL } from '@/lib/store';
 import { naira2 } from '@/lib/format';
 import UploadForm from '@/components/UploadForm';
 import NewKey from '@/components/NewKey';
-import { applyReseller, dropKey, topUp } from './actions';
+import { applyReseller, dropKey, orderForCustomer, topUp } from './actions';
+import { COUNTRIES } from '@/lib/countries';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = { title: 'Resellers · Deedee Gifts', description: 'Sell Deedee Gifts at wholesale prices. Get an API key, connect your store and earn on every order.' };
@@ -67,9 +68,10 @@ export default async function ResellerPage() {
 
   const [keys, tx, orders, sample] = await Promise.all([listApiKeys(u.id), walletHistory(u.id, 30), resellerOrders(u.id, 20), listProducts({ sort: 'featured' })]);
   const pendingTop = tx.filter((t) => t.kind === 'topup' && t.status === 'pending');
+  const countries = Object.entries(COUNTRIES).map(([k, c]) => [k, c.name] as [string, string]).sort((a, b) => a[1].localeCompare(b[1]));
   return (
     <main className="wrap page reseller">
-      <div className="row"><div><h1>{rs.businessName}</h1><p className="sub">Reseller dashboard · {rs.discountBps / 100}% off every gift</p></div><Link className="btn sm ghost2" href="/reseller/docs">API docs</Link></div>
+      <div className="row"><div><h1>{rs.businessName}</h1><p className="sub">Reseller dashboard · {rs.discountBps / 100}% off every gift</p></div><span className="cta" style={{ margin: 0 }}><a className="btn sm" href="#order">🎁 Order for a customer</a><Link className="btn sm ghost2" href="/reseller/docs">API docs</Link></span></div>
 
       <div className="rsstats">
         <div className="rsbal"><span>Wallet balance</span><b>{naira2(rs.balanceKobo)}</b>{pendingTop.length > 0 && <small>{pendingTop.length} top-up waiting for confirmation</small>}</div>
@@ -96,6 +98,39 @@ export default async function ResellerPage() {
           ))}
           {!keys.length && <p className="note">No keys yet.</p>}
         </div>
+      </div>
+
+      <div className="box rsorder" id="order"><h3>🎁 Order for my customer</h3>
+        <p className="note">No website needed. Fill this in for your customer and the cost is taken from your wallet. We prepare and deliver the gift; you share the tracking link.</p>
+        {sample.length ? (
+          <UploadForm action={orderForCustomer} submitLabel="Place order from wallet" busyLabel="Placing order..." resetOnSuccess>
+            <div className="inline">
+              <label className="fld">Gift<select name="product" required defaultValue="">
+                <option value="" disabled>Choose a gift</option>
+                {sample.map((p) => <option key={p.id} value={p.id}>{p.name} · your price {naira2(resellerUnit(p.priceKobo, rs.discountBps))} + {naira2(p.deliveryKobo)} delivery</option>)}
+              </select></label>
+              <label className="fld">Quantity<input name="qty" type="number" min="1" max="50" defaultValue="1" required /></label>
+            </div>
+            <div className="inline">
+              <label className="fld">Recipient name<input name="recipient_name" required /></label>
+              <label className="fld">Recipient phone<input name="recipient_phone" type="tel" inputMode="tel" required /></label>
+            </div>
+            <label className="fld">Street address<input name="street" required /></label>
+            <div className="inline">
+              <label className="fld">Apartment (optional)<input name="apartment" /></label>
+              <label className="fld">City<input name="city" required /></label>
+              <label className="fld">State<input name="state" /></label>
+              <label className="fld">Country<select name="country" defaultValue="NG">{countries.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></label>
+            </div>
+            <div className="inline">
+              <label className="fld">From (name on the card, optional)<input name="sender_name" placeholder={rs.businessName} /></label>
+              <label className="fld">Delivery date (optional)<input name="deliver_on" type="date" /></label>
+              <label className="fld">Your reference (optional)<input name="reference" placeholder="e.g. IG-0042" /></label>
+            </div>
+            <label className="fld">Love note (optional)<textarea name="love_note" rows={2} maxLength={600} /></label>
+            <label className="fld">Delivery notes (optional)<input name="notes" placeholder="Landmark, gate code..." /></label>
+          </UploadForm>
+        ) : <p className="note">Gifts will show here once they are in the shop.</p>}
       </div>
 
       {sample.length > 0 && <div className="box"><h3>Your prices</h3><div className="tblwrap"><table className="t"><thead><tr><th>Gift</th><th>Retail</th><th>Your price</th><th>Delivery</th><th>You earn at retail</th></tr></thead><tbody>

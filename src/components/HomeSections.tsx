@@ -29,7 +29,11 @@ export function Categories() {
 export function Occasions() {
   return (
     <section className="wrap sec"><h2>Gifts for every occasion</h2><p className="sub">Big days, small wins, and every “I’m thinking of you”.</p>
-      <div className="occ">{OCCASIONS.map(([l, e, c]) => <Link key={l} href={`/shop?cat=${c}#gifts`}><span aria-hidden="true">{e}</span>{l}</Link>)}</div>
+      <div className="occmq" aria-label="Occasions">
+        <div className="occtrack">{[0, 1].map((k) => (
+          <div className="occ" key={k} aria-hidden={k === 1}>{OCCASIONS.map(([l, e, c]) => <Link key={l} href={`/shop?cat=${c}#gifts`} tabIndex={k === 1 ? -1 : undefined}><span aria-hidden="true">{e}</span>{l}</Link>)}</div>
+        ))}</div>
+      </div>
     </section>
   );
 }

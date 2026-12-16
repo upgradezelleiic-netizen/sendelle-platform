@@ -2,8 +2,9 @@
 import { revalidatePath } from 'next/cache';
 import { requireUser } from '@/lib/auth';
 import { query } from '@/lib/server';
-import { ensureStore, saveImage } from '@/lib/store';
-import { createApiKey, getReseller, requestTopup, revokeApiKey } from '@/lib/resellers';
+import { ensureStore, getProduct, saveImage } from '@/lib/store';
+import { COUNTRIES } from '@/lib/countries';
+import { createApiKey, getReseller, placeResellerOrder, requestTopup, revokeApiKey } from '@/lib/resellers';
 import type { ActionResult } from '@/app/store-actions';
 
 const s = (f: FormData, k: string, max = 200) => String(f.get(k) ?? '').trim().slice(0, max);
@@ -51,4 +52,32 @@ export async function dropKey(f: FormData) {
   const u = await requireUser();
   await revokeApiKey(u.id, s(f, 'id', 40));
   revalidatePath('/reseller');
+}
+
+/** Places a wallet-paid order from the dashboard, for resellers without a website. */
+export async function orderForCustomer(f: FormData): Promise<ActionResult> {
+  const u = await requireUser();
+  const rs = await getReseller(u.id);
+  if (rs?.status !== 'approved') return { error: 'Your reseller account is not active.' };
+  const product = await getProduct(s(f, 'product', 40));
+  if (!product || !product.active) return { error: 'Choose a gift.' };
+  const qty = Math.round(Number(s(f, 'qty')) || 1);
+  if (qty < 1 || qty > 50) return { error: 'Choose a quantity from 1 to 50.' };
+  const code = s(f, 'country', 2).toUpperCase();
+  const d = {
+    recipientName: s(f, 'recipient_name', 120), recipientPhone: s(f, 'recipient_phone', 40), street: s(f, 'street', 400),
+    apartment: s(f, 'apartment', 160), city: s(f, 'city', 120), state: s(f, 'state', 120), zip: s(f, 'zip', 30),
+  };
+  const missing = Object.entries({ "recipient's name": d.recipientName, "recipient's phone": d.recipientPhone, 'street address': d.street, city: d.city }).filter(([, v]) => !v).map(([k]) => k);
+  if (missing.length) return { error: `Please fill in the ${missing.join(', ')}.` };
+  if (d.recipientPhone.replace(/\D/g, '').length < 7) return { error: 'Enter the full phone number.' };
+  if (!COUNTRIES[code]) return { error: 'Choose a country.' };
+  const on = s(f, 'deliver_on', 10);
+  const res = await placeResellerOrder(rs, {
+    product, qty, reference: s(f, 'reference', 80) || null, senderName: s(f, 'sender_name', 120), ...d, country: COUNTRIES[code].name,
+    notes: s(f, 'notes', 600), loveNote: s(f, 'love_note', 600), deliverOn: /^\d{4}-\d{2}-\d{2}$/.test(on) ? on : null,
+  });
+  if (!res.ok) return { error: res.error };
+  revalidatePath('/reseller');
+  return { ok: `Order ${res.order.number} placed. ₦${(res.order.totalKobo / 100).toLocaleString()} was taken from your wallet (balance ₦${(res.balanceKobo / 100).toLocaleString()}). Share the tracking link from Recent orders with your customer.` };
 }

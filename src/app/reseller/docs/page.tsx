@@ -17,6 +17,7 @@ export default function Docs() {
 
       <section id="start"><h2>Getting started</h2>
         <ol><li><Link href="/reseller">Apply</Link> and wait for approval.</li><li>Top up your wallet by bank transfer from the dashboard.</li><li>Create an API key in the dashboard. It is shown once, so save it somewhere safe.</li><li>Call the endpoints below. Every request goes to <code>{BASE}</code>.</li></ol>
+        <p className="note">No website or developer? You don't need the API: use <b>Order for my customer</b> in your <Link href="/reseller">dashboard</Link> to place wallet orders by hand.</p>
         <p>All amounts are in Nigerian naira (NGN). Your price is the retail price minus your discount; the delivery fee is charged in full.</p>
       </section>
 
