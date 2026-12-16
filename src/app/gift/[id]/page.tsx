@@ -13,7 +13,10 @@ export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const p = await getProduct((await params).id);
-  return p ? { title: `${p.name} · Deedee Gifts`, description: p.description.slice(0, 160) } : {};
+  if (!p) return {};
+  const description = (p.description || `${p.name}, delivered with your love note. Pay in naira by bank transfer.`).slice(0, 160);
+  return { title: `${p.name} · Deedee Gifts`, description, alternates: { canonical: `/gift/${p.id}` },
+    openGraph: { title: p.name, description, url: `/gift/${p.id}`, images: p.images[0] ? [{ url: `/api/img/${p.images[0]}` }] : ['/logo-tagline.png'] } };
 }
 
 export default async function Gift({ params }: { params: Promise<{ id: string }> }) {

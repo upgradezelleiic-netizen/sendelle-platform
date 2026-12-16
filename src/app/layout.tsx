@@ -6,7 +6,14 @@ import Effects from '@/components/Effects';
 import { getUser } from '@/lib/auth';
 import './globals.css';
 
-export const metadata: Metadata = { title: 'Deedee Gifts: Give More. Spread Happiness.', description: 'Send gifts to the people you love. Pay in naira by bank transfer and track your order.' };
+export const metadata: Metadata = {
+  metadataBase: new URL('https://www.deedeegifts.store'),
+  title: 'Deedee Gifts: Give More. Spread Happiness.',
+  description: 'Send gifts to the people you love. Flowers, cakes, chocolates, jewelry and customized gifts. Pay in naira by bank transfer and track your order.',
+  openGraph: { type: 'website', siteName: 'Deedee Gifts', url: '/', title: 'Deedee Gifts: Give More. Spread Happiness.',
+    description: 'Send a gift. Make their day. Pay in naira and track every step.', images: [{ url: '/logo-tagline.png', width: 420, height: 407, alt: 'Deedee Gifts' }] },
+  twitter: { card: 'summary', title: 'Deedee Gifts', description: 'Send a gift. Make their day.', images: ['/logo-tagline.png'] },
+};
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const u = await getUser();
