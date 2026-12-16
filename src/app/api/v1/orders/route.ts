@@ -1,6 +1,6 @@
 import { auth, fail, json, orderJson, preflight } from '@/lib/api';
 import { placeResellerOrder, resellerOrders } from '@/lib/resellers';
-import { getProduct } from '@/lib/store';
+import { getProduct, pickDesign } from '@/lib/store';
 import { COUNTRIES } from '@/lib/countries';
 
 export const dynamic = 'force-dynamic';
@@ -27,6 +27,8 @@ export async function POST(req: Request) {
   if (!product || !product.active) return fail(404, 'product_not_found', 'product_id is not an available gift. Get ids from GET /api/v1/products.');
   const qty = Number(b.quantity ?? 1);
   if (!Number.isInteger(qty) || qty < 1 || qty > 50) return fail(422, 'bad_quantity', 'quantity must be a whole number from 1 to 50.');
+  const design = pickDesign(product, str(b.design, 60));
+  if ('error' in design) return fail(422, 'design_required', `${design.error} This gift lets the customer choose; send "design": a number from the product's designs list.`);
   const country = str(r.country, 60);
   const code = country.length === 2 ? country.toUpperCase() : Object.entries(COUNTRIES).find(([, c]) => c.name.toLowerCase() === country.toLowerCase())?.[0];
   const input = {
@@ -34,7 +36,7 @@ export async function POST(req: Request) {
     recipientName: str(r.name, 120), recipientPhone: str(r.phone, 40), street: str(r.street, 400), apartment: str(r.apartment, 160),
     city: str(r.city, 120), state: str(r.state, 120), country: code ? COUNTRIES[code]?.name ?? '' : '', zip: str(r.zip, 30),
     notes: str(b.delivery_notes, 600), loveNote: str(b.love_note, 600),
-    deliverOn: /^\d{4}-\d{2}-\d{2}$/.test(str(b.deliver_on, 10)) ? str(b.deliver_on, 10) : null,
+    deliverOn: /^\d{4}-\d{2}-\d{2}$/.test(str(b.deliver_on, 10)) ? str(b.deliver_on, 10) : null, chosenImage: design.image,
   };
   const missing = [['recipient.name', input.recipientName], ['recipient.phone', input.recipientPhone], ['recipient.street', input.street], ['recipient.city', input.city], ['recipient.country', input.country]]
     .filter(([, v]) => !v).map(([k]) => k);

@@ -33,7 +33,7 @@ export default async function Gift({ params }: { params: Promise<{ id: string }>
           <div className="gallery" tabIndex={0} aria-label={`${p.images.length} photo${p.images.length === 1 ? '' : 's'}, swipe to see more`}>
             {p.images.length ? p.images.map((id, i) => <img key={id} src={`/api/img/${id}`} alt={i === 0 ? p.name : ''} loading={i ? 'lazy' : 'eager'} />) : <div className="pnoimg big">🎁</div>}
           </div>
-          {p.images.length > 1 && <p className="ghint">Swipe to see all {p.images.length} photos</p>}
+          {p.images.length > 1 && <p className="ghint">{p.pickDesign ? `${p.images.length} designs to choose from. Swipe to see them, then pick yours in the order form.` : `Swipe to see all ${p.images.length} photos`}</p>}
           <div className="ginfo">
             <span className="pcat">{catLabel(p.category)}</span>
             <h1>{p.name}</h1>
@@ -44,7 +44,7 @@ export default async function Gift({ params }: { params: Promise<{ id: string }>
         </div>
         <div className="gright" id="order">
           <h2>Get this order</h2>
-          <OrderForm product={{ id: p.id, name: p.name, priceKobo: p.priceKobo, deliveryKobo: p.deliveryKobo }} bank={BANK}
+          <OrderForm product={{ id: p.id, name: p.name, priceKobo: p.priceKobo, deliveryKobo: p.deliveryKobo, images: p.images, pickDesign: p.pickDesign }} bank={BANK}
             prefill={{ name: u?.fullName ?? '', email: u?.email ?? '' }} countries={countries} />
         </div>
       </div>

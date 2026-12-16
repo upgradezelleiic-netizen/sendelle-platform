@@ -5,7 +5,7 @@ import { placeOrder } from '@/app/store-actions';
 import { naira2 } from '@/lib/format';
 
 type Props = {
-  product: { id: string; name: string; priceKobo: number; deliveryKobo: number };
+  product: { id: string; name: string; priceKobo: number; deliveryKobo: number; images: string[]; pickDesign: boolean };
   bank: { bank: string; number: string; name: string };
   prefill: { name: string; email: string };
   countries: [string, string][];
@@ -22,6 +22,8 @@ function Copy({ text, label }: { text: string; label: string }) {
 
 export default function OrderForm({ product, bank, prefill, countries }: Props) {
   const [qty, setQty] = useState(1);
+  const [design, setDesign] = useState<number | null>(null);
+  const designs = product.pickDesign && product.images.length > 1 ? product.images : [];
   const [shot, setShot] = useState<string | null>(null);
   useEffect(() => () => { if (shot) URL.revokeObjectURL(shot); }, [shot]);
   const items = product.priceKobo * qty, total = items + product.deliveryKobo;
@@ -32,6 +34,22 @@ export default function OrderForm({ product, bank, prefill, countries }: Props) 
       <input type="hidden" name="product" value={product.id} />
       <input type="hidden" name="qty" value={qty} />
       <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hp" aria-hidden="true" />
+
+      {designs.length > 0 && (
+        <div className="osec">
+          <h3><span aria-hidden="true">🎨</span> Choose your design</h3>
+          <div className="designs" role="radiogroup" aria-label="Design">
+            {designs.map((img, i) => (
+              <label key={img} className={'design' + (design === i ? ' on' : '')}>
+                <input type="radio" name="design" value={i + 1} required checked={design === i} onChange={() => setDesign(i)} />
+                <img src={`/api/img/${img}`} alt={`Design ${i + 1}`} loading="lazy" />
+                <span>Design {i + 1}{design === i ? ' ✓' : ''}</span>
+              </label>
+            ))}
+          </div>
+          {design === null && <p className="ohint left">Tap the one you want. We will send exactly this design.</p>}
+        </div>
+      )}
 
       <div className="osec">
         <h3><span aria-hidden="true">🎁</span> Your order</h3>

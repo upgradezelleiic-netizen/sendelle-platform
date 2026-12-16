@@ -1,6 +1,6 @@
 'use server';
 import { getUser } from '@/lib/auth';
-import { createOrder, getProduct } from '@/lib/store';
+import { createOrder, getProduct, pickDesign } from '@/lib/store';
 import { COUNTRIES } from '@/lib/countries';
 
 export type ActionResult = { error?: string; ok?: string; redirect?: string };
@@ -33,11 +33,13 @@ export async function placeOrder(f: FormData): Promise<ActionResult> {
     const on = s(f, 'deliver_on', 10);
     const deliverOn = /^\d{4}-\d{2}-\d{2}$/.test(on) ? on : null;
 
+    const design = pickDesign(product, s(f, 'design', 60));
+    if ('error' in design) return { error: design.error };
     const proof = f.get('proof');
     if (!(proof instanceof File) || proof.size === 0) return { error: 'Please upload the screenshot of your transfer.' };
 
     const user = await getUser();
-    const { number, key } = await createOrder({ ...d, country, deliverOn, qty, product, proof, customerId: user?.id ?? null });
+    const { number, key } = await createOrder({ ...d, country, deliverOn, qty, product, proof, chosenImage: design.image, customerId: user?.id ?? null });
     return { redirect: `/track/${number}?k=${key}&new=1` };
   } catch (e: any) {
     const msg = String(e?.message ?? '');

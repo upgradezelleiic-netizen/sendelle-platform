@@ -2,7 +2,7 @@
 import { revalidatePath } from 'next/cache';
 import { requireUser } from '@/lib/auth';
 import { query } from '@/lib/server';
-import { ensureStore, getProduct, saveImage } from '@/lib/store';
+import { ensureStore, getProduct, pickDesign, saveImage } from '@/lib/store';
 import { COUNTRIES } from '@/lib/countries';
 import { createApiKey, getReseller, placeResellerOrder, requestTopup, revokeApiKey } from '@/lib/resellers';
 import type { ActionResult } from '@/app/store-actions';
@@ -63,6 +63,8 @@ export async function orderForCustomer(f: FormData): Promise<ActionResult> {
   if (!product || !product.active) return { error: 'Choose a gift.' };
   const qty = Math.round(Number(s(f, 'qty')) || 1);
   if (qty < 1 || qty > 50) return { error: 'Choose a quantity from 1 to 50.' };
+  const design = pickDesign(product, s(f, 'design', 4));
+  if ('error' in design) return { error: `This gift has designs. ${design.error}` };
   const code = s(f, 'country', 2).toUpperCase();
   const d = {
     recipientName: s(f, 'recipient_name', 120), recipientPhone: s(f, 'recipient_phone', 40), street: s(f, 'street', 400),
@@ -75,7 +77,7 @@ export async function orderForCustomer(f: FormData): Promise<ActionResult> {
   const on = s(f, 'deliver_on', 10);
   const res = await placeResellerOrder(rs, {
     product, qty, reference: s(f, 'reference', 80) || null, senderName: s(f, 'sender_name', 120), ...d, country: COUNTRIES[code].name,
-    notes: s(f, 'notes', 600), loveNote: s(f, 'love_note', 600), deliverOn: /^\d{4}-\d{2}-\d{2}$/.test(on) ? on : null,
+    notes: s(f, 'notes', 600), loveNote: s(f, 'love_note', 600), deliverOn: /^\d{4}-\d{2}-\d{2}$/.test(on) ? on : null, chosenImage: design.image,
   });
   if (!res.ok) return { error: res.error };
   revalidatePath('/reseller');

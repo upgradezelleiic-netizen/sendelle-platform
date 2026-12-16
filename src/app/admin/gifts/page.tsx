@@ -27,6 +27,7 @@ function Fields({ p }: { p?: StoreProduct }) {
     <label className="fld">{p ? 'Add more photos' : 'Photos (the first one is the cover)'}<input type="file" name="photos" accept="image/*" multiple data-resize="1400" required={!p} /></label>
     <div className="checks">
       <label><input type="checkbox" name="same_day" defaultChecked={p?.sameDay} /> Same day delivery</label>
+      <label title="Each photo becomes a design the customer can pick, e.g. different colours"><input type="checkbox" name="pick_design" defaultChecked={p?.pickDesign} /> Customers choose a design from the photos</label>
       <label><input type="checkbox" name="active" defaultChecked={p ? p.active : true} /> Show in shop</label>
       <label className="fld inlinefld">Featured order<input name="featured" type="number" min="0" max="999" defaultValue={p?.featured ?? 0} title="Higher numbers show first" /></label>
     </div>
@@ -56,7 +57,7 @@ export default async function Gifts({ searchParams }: { searchParams: Promise<{ 
         </summary>
         {p.images.length > 0 && <div className="gphotos">{p.images.map((id, i) => (
           <div key={id} className="gph"><img src={`/api/img/${id}`} alt="" />
-            {i === 0 ? <span className="pill ok">Cover</span> : <form action={makeCoverImage}><input type="hidden" name="image" value={id} /><input type="hidden" name="product" value={p.id} /><button className="chip">Make cover</button></form>}
+            {p.pickDesign && <span className="pill">Design {i + 1}</span>}{i === 0 ? <span className="pill ok">Cover</span> : <form action={makeCoverImage}><input type="hidden" name="image" value={id} /><input type="hidden" name="product" value={p.id} /><button className="chip">Make cover</button></form>}
             <form action={deleteStoreImage}><input type="hidden" name="image" value={id} /><button className="chip">Remove</button></form>
           </div>))}</div>}
         <UploadForm action={saveStoreProduct} className="gform" submitLabel="Save changes" busyLabel="Saving..."><Fields p={p} /></UploadForm>

@@ -51,8 +51,8 @@ export default async function TrackOrder({ params, searchParams }: { params: Pro
       <section className="box tdetail">
         <h3>Order details</h3>
         <div className="tprod">
-          {o.productImage ? <img src={`/api/img/${o.productImage}`} alt="" /> : <span className="pnoimg">🎁</span>}
-          <div><b>{o.productName}</b><span className="note">Quantity {o.qty}</span></div>
+          {(o.chosenImage ?? o.productImage) ? <img src={`/api/img/${o.chosenImage ?? o.productImage}`} alt="" /> : <span className="pnoimg">🎁</span>}
+          <div><b>{o.productName}</b><span className="note">Quantity {o.qty}{o.chosenImage ? ` · Design ${o.chosenDesign ?? ''} (your choice)` : ''}</span></div>
         </div>
         <div className="srow"><span>Gift{o.qty > 1 ? ` × ${o.qty}` : ''}</span><span>{naira2(o.unitKobo * o.qty)}</span></div>
         <div className="srow"><span>Delivery</span><span>{naira2(o.deliveryKobo)}</span></div>

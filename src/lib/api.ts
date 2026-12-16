@@ -28,11 +28,12 @@ export const productJson = (p: StoreProduct, rs: Reseller) => {
     retail_price: naira(p.priceKobo), your_price: naira(unit), delivery_fee: naira(p.deliveryKobo), currency: 'NGN',
     same_day: p.sameDay, delivery_time: p.sameDay ? 'Same day' : p.deliveryText,
     images: p.images.map((i) => `${SITE}/api/img/${i}`), url: `${SITE}/gift/${p.id}`,
+    choose_design: p.pickDesign && p.images.length > 1, designs: p.pickDesign && p.images.length > 1 ? p.images.map((i, n) => ({ design: n + 1, image: `${SITE}/api/img/${i}` })) : [],
   };
 };
 export const orderJson = (o: StoreOrder) => ({
   number: o.number, reference: o.resellerRef, status: o.status,
-  product: { id: o.productId, name: o.productName }, quantity: o.qty,
+  product: { id: o.productId, name: o.productName }, quantity: o.qty, design: o.chosenDesign, design_image: o.chosenImage ? `${SITE}/api/img/${o.chosenImage}` : null,
   unit_price: naira(o.unitKobo), delivery_fee: naira(o.deliveryKobo), total_charged: naira(o.totalKobo), currency: 'NGN', refunded: o.refunded,
   recipient: { name: o.recipientName, phone: o.recipientPhone, street: o.street, apartment: o.apartment, city: o.city, state: o.state, country: o.country, zip: o.zip },
   love_note: o.loveNote, deliver_on: o.deliverOn, message_from_us: o.adminNote,

@@ -69,6 +69,8 @@ const DDL = [
   `alter table store_orders add column if not exists refunded boolean not null default false`,
   `create index if not exists store_orders_reseller on store_orders (reseller_id, created_at desc)`,
   `create unique index if not exists store_orders_reseller_ref on store_orders (reseller_id, reseller_ref) where reseller_ref is not null`,
+  `alter table store_products add column if not exists pick_design boolean not null default false`,
+  `alter table store_orders add column if not exists chosen_image uuid`,
   `create table if not exists store_settings (key text primary key, value jsonb, updated_at timestamptz not null default now())`,
   `create table if not exists store_ticker (
      id uuid primary key default gen_random_uuid(), text text not null, url text, position int not null default 0, active boolean not null default true, created_at timestamptz not null default now())`,
@@ -96,14 +98,14 @@ export function ensureStore(): Promise<void> {
 /* ---------- products ---------- */
 export interface StoreProduct {
   id: string; name: string; category: string; description: string; priceKobo: number; deliveryKobo: number;
-  sameDay: boolean; deliveryText: string; active: boolean; featured: number; images: string[]; createdAt: string;
+  sameDay: boolean; deliveryText: string; active: boolean; featured: number; images: string[]; createdAt: string; pickDesign: boolean;
 }
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const isUuid = (s: string) => UUID.test(s);
 
 export const toProduct = (r: any): StoreProduct => ({
   id: r.id, name: r.name, category: r.category, description: r.description ?? '', priceKobo: Number(r.price_kobo), deliveryKobo: Number(r.delivery_kobo),
-  sameDay: r.same_day, deliveryText: r.delivery_text, active: r.active, featured: r.featured, images: r.images ?? [], createdAt: r.created_at,
+  sameDay: r.same_day, deliveryText: r.delivery_text, active: r.active, featured: r.featured, images: r.images ?? [], createdAt: r.created_at, pickDesign: !!r.pick_design,
 });
 export const PRODUCT_SELECT = `select p.*, coalesce((select array_agg(i.id::text order by i.position, i.created_at) from store_images i where i.product_id = p.id and i.kind = 'product'), '{}'::text[]) as images from store_products p`;
 const SORTS: Record<string, string> = {
@@ -158,12 +160,14 @@ export interface StoreOrder {
   street: string; apartment: string | null; city: string; state: string | null; country: string; zip: string | null;
   notes: string | null; loveNote: string | null; deliverOn: string | null; proofImage: string | null;
   status: OrderStatus; adminNote: string | null; createdAt: string; events: { status: OrderStatus; note: string | null; at: string }[];
+  chosenImage: string | null; chosenDesign: number | null;
   resellerId: string | null; resellerRef: string | null; resellerName: string | null; retailUnitKobo: number | null; walletPaid: boolean; refunded: boolean;
 }
 export const ORDER_SELECT = `select o.*,
   (select i.id::text from store_images i where i.product_id = o.product_id and i.kind = 'product' order by i.position, i.created_at limit 1) as product_image,
   coalesce((select jsonb_agg(jsonb_build_object('status', e.status, 'note', e.note, 'at', e.at) order by e.at) from store_order_events e where e.order_id = o.id), '[]') as events,
-  (select r.business_name from store_resellers r where r.user_id = o.reseller_id) as reseller_name
+  (select r.business_name from store_resellers r where r.user_id = o.reseller_id) as reseller_name,
+  (select x.n from (select i.id, row_number() over (order by i.position, i.created_at) as n from store_images i where i.product_id = o.product_id and i.kind = 'product') x where x.id = o.chosen_image) as chosen_design
   from store_orders o`;
 export const toOrder = (r: any): StoreOrder => ({
   id: r.id, number: r.number, accessKey: r.access_key, productId: r.product_id, productName: r.product_name, productImage: r.product_image,
@@ -172,6 +176,7 @@ export const toOrder = (r: any): StoreOrder => ({
   street: r.street, apartment: r.apartment, city: r.city, state: r.state, country: r.country, zip: r.zip, notes: r.notes, loveNote: r.love_note,
   deliverOn: r.deliver_on ? String(r.deliver_on).slice(0, 10) : null, proofImage: r.proof_image, status: r.status, adminNote: r.admin_note,
   createdAt: r.created_at, events: r.events ?? [],
+  chosenImage: r.chosen_image ?? null, chosenDesign: r.chosen_design == null ? null : Number(r.chosen_design),
   resellerId: r.reseller_id ?? null, resellerRef: r.reseller_ref ?? null, resellerName: r.reseller_name ?? null,
   retailUnitKobo: r.retail_unit_kobo == null ? null : Number(r.retail_unit_kobo), walletPaid: !!r.wallet_paid, refunded: !!r.refunded,
 });
@@ -180,7 +185,7 @@ export interface NewOrder {
   product: StoreProduct; qty: number; customerId: string | null;
   senderName: string; senderEmail: string; senderPhone: string; recipientName: string; recipientPhone: string;
   street: string; apartment: string; city: string; state: string; country: string; zip: string; notes: string; loveNote: string; deliverOn: string | null;
-  proof: File;
+  proof: File; chosenImage: string | null;
 }
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const orderNumber = () => 'DG' + Array.from(randomBytes(6), (b) => ALPHA[b % ALPHA.length]).join('');
@@ -196,11 +201,11 @@ export async function createOrder(o: NewOrder): Promise<{ number: string; key: s
     try {
       const [r] = await query(
         `insert into store_orders (number, access_key, product_id, product_name, unit_kobo, delivery_kobo, qty, total_kobo, customer_id,
-           sender_name, sender_email, sender_phone, recipient_name, recipient_phone, street, apartment, city, state, country, zip, notes, love_note, deliver_on, proof_image)
-         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24) returning id`,
+           sender_name, sender_email, sender_phone, recipient_name, recipient_phone, street, apartment, city, state, country, zip, notes, love_note, deliver_on, proof_image, chosen_image)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25) returning id`,
         [number, key, o.product.id, o.product.name, unit, delivery, o.qty, total, o.customerId, o.senderName, o.senderEmail, o.senderPhone,
           o.recipientName, o.recipientPhone, o.street, o.apartment || null, o.city, o.state || null, o.country, o.zip || null, o.notes || null,
-          o.loveNote || null, o.deliverOn, proof]);
+          o.loveNote || null, o.deliverOn, proof, o.chosenImage]);
       await query(`insert into store_order_events (order_id, status, note) values ($1, 'awaiting_payment', 'Order placed with payment screenshot')`, [r.id]);
       return { number, key };
     } catch (e: any) { if (e?.code !== '23505') throw e; }
@@ -250,4 +255,13 @@ export async function listReviews(all = false): Promise<Review[]> {
   return (await query(`select * from store_reviews where ($1::boolean or active) order by created_at desc limit 60`, [all])).map((r) => ({
     id: r.id, name: r.name, city: r.city, text: r.text, rating: r.rating, image: r.image, active: r.active, createdAt: r.created_at,
   }));
+}
+
+/** Validates a customer's design choice. Returns the image id, null when the gift has no design choice, or an error message. */
+export function pickDesign(p: StoreProduct, raw: string): { image: string | null } | { error: string } {
+  if (!p.pickDesign || p.images.length < 2) return { image: null };
+  const v = raw.trim();
+  const byNumber = /^\d{1,2}$/.test(v) ? p.images[Number(v) - 1] : undefined;
+  const img = byNumber ?? (p.images.includes(v) ? v : undefined);
+  return img ? { image: img } : { error: `Choose a design (1 to ${p.images.length}).` };
 }

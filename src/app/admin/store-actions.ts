@@ -27,17 +27,18 @@ export async function saveStoreProduct(f: FormData): Promise<ActionResult> {
     const sameDay = f.get('same_day') === 'on', active = f.get('active') === 'on';
     const deliveryText = s(f, 'delivery_text', 40) || (sameDay ? 'Same day' : '2-10 days');
     const featured = Math.max(0, Math.min(999, Math.round(Number(s(f, 'featured')) || 0)));
+    const pickDesign = f.get('pick_design') === 'on';
     const photos = f.getAll('photos').filter((p): p is File => p instanceof File && p.size > 0);
 
     let pid = id;
     if (id) {
       if (!isUuid(id)) return { error: 'Unknown gift.' };
-      await query(`update store_products set name=$2, category=$3, description=$4, price_kobo=$5, delivery_kobo=$6, same_day=$7, delivery_text=$8, active=$9, featured=$10, updated_at=now() where id=$1`,
-        [id, name, category, description, price, delivery, sameDay, deliveryText, active, featured]);
+      await query(`update store_products set name=$2, category=$3, description=$4, price_kobo=$5, delivery_kobo=$6, same_day=$7, delivery_text=$8, active=$9, featured=$10, pick_design=$11, updated_at=now() where id=$1`,
+        [id, name, category, description, price, delivery, sameDay, deliveryText, active, featured, pickDesign]);
     } else {
       if (!photos.length) return { error: 'Add at least one photo.' };
-      const [r] = await query(`insert into store_products (name, category, description, price_kobo, delivery_kobo, same_day, delivery_text, active, featured) values ($1,$2,$3,$4,$5,$6,$7,$8,$9) returning id`,
-        [name, category, description, price, delivery, sameDay, deliveryText, active, featured]);
+      const [r] = await query(`insert into store_products (name, category, description, price_kobo, delivery_kobo, same_day, delivery_text, active, featured, pick_design) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) returning id`,
+        [name, category, description, price, delivery, sameDay, deliveryText, active, featured, pickDesign]);
       pid = r.id;
     }
     const [{ n }] = await query(`select coalesce(max(position), -1) + 1 as n from store_images where product_id = $1`, [pid]);
@@ -53,7 +54,9 @@ export async function saveStoreProduct(f: FormData): Promise<ActionResult> {
 export async function deleteStoreImage(f: FormData) {
   await requireAdmin(); await ensureStore();
   const id = s(f, 'image');
-  if (isUuid(id)) await query(`delete from store_images where id = $1 and kind = 'product'`, [id]);
+  // a photo a customer already chose is kept for their order, just removed from the gift
+  if (isUuid(id)) await query(`with used as (update store_images set product_id = null where id = $1 and kind = 'product' and exists (select 1 from store_orders where chosen_image = $1) returning id)
+    delete from store_images where id = $1 and kind = 'product' and not exists (select 1 from used)`, [id]);
   refresh();
 }
 export async function makeCoverImage(f: FormData) {
@@ -66,6 +69,7 @@ export async function deleteStoreProduct(f: FormData) {
   const a = await requireAdmin(); await ensureStore();
   const id = s(f, 'id');
   if (!isUuid(id) || f.get('confirm') !== 'on') return;
+  await query('update store_images set product_id = null where product_id = $1 and id in (select chosen_image from store_orders where chosen_image is not null)', [id]); // keep photos customers chose
   await query('delete from store_products where id = $1', [id]); // orders keep their own copy of name and price
   await logAdmin(a.id, 'gift_deleted', { id });
   refresh();
