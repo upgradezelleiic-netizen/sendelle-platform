@@ -871,3 +871,4 @@ button.design,button.sizeopt{font:inherit;color:inherit;-webkit-tap-highlight-co
 .ochoice>div{display:flex;flex-direction:column;min-width:0;flex:1}.ochoice>div>span:not(.note){color:var(--brand);font-weight:700}
 .ochoice .chip{flex:none;text-decoration:none}
 @media(prefers-reduced-motion:reduce){.gprice>b{animation:none}}
+.pprice small{font-size:.75em;font-weight:600;color:var(--muted)}

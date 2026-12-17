@@ -22,7 +22,7 @@ export default function ProductCard({ p, eager }: { p: StoreProduct; eager?: boo
       <div className="pbody">
         <span className="pcat">{catLabel(p.category)}</span>
         <h3><Link href={href}>{p.name}</Link></h3>
-        <div className="pprice">{naira2(p.priceKobo)}</div>
+        <div className="pprice">{p.sizes.some((x) => x.extraKobo > 0) ? <small>From </small> : null}{naira2(p.priceKobo)}</div>
         <div className="pdel">+ {naira2(p.deliveryKobo)} delivery</div>
         <Link href={href} className="pbtn">Get Order <Arrow /></Link>
       </div>
