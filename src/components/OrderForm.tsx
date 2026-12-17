@@ -3,9 +3,9 @@ import { useEffect, useRef, useState } from 'react';
 import UploadForm from './UploadForm';
 import { placeOrder } from '@/app/store-actions';
 import { naira2 } from '@/lib/format';
+import { useGift } from './GiftOptions';
 
 type Props = {
-  product: { id: string; name: string; priceKobo: number; deliveryKobo: number; images: string[]; pickDesign: boolean; labels: string[]; sizes: { name: string; extraKobo: number }[] };
   bank: { bank: string; number: string; name: string };
   prefill: { name: string; email: string };
   countries: [string, string][];
@@ -20,20 +20,10 @@ function Copy({ text, label }: { text: string; label: string }) {
   }}>{done ? 'Copied' : 'Copy'}</button>;
 }
 
-export default function OrderForm({ product, bank, prefill, countries }: Props) {
-  const [qty, setQty] = useState(1);
-  const [design, setDesign] = useState<number | null>(null);
-  const designs = product.pickDesign && product.images.length > 1 ? product.images : [];
-  const [size, setSize] = useState<number | null>(product.sizes.length === 1 ? 0 : null);
-  const nameOf = (i: number) => product.labels[i] || `Design ${i + 1}`;
+export default function OrderForm({ bank, prefill, countries }: Props) {
+  const { product, designs, nameOf, design, size, qty, setQty, photo, unitKobo, itemsKobo, totalKobo } = useGift();
   const [shot, setShot] = useState<string | null>(null);
   const box = useRef<HTMLDivElement>(null);
-  /** show the chosen design in the big photo gallery too */
-  const choose = (i: number) => {
-    setDesign(i);
-    const g = document.querySelector<HTMLElement>('.gallery'), img = g?.children[i] as HTMLElement | undefined;
-    if (g && img) g.scrollTo({ left: img.offsetLeft - g.offsetLeft, behavior: 'smooth' });
-  };
   /** sticky button: place the order when everything is filled, otherwise take the customer to the next thing to fill */
   const buy = () => {
     const form = box.current?.closest('form');
@@ -42,53 +32,31 @@ export default function OrderForm({ product, bank, prefill, countries }: Props) 
     const bad = form.querySelector<HTMLElement>(':invalid:not(fieldset)');
     const target = (bad?.closest('.osec') as HTMLElement | null) ?? bad;
     target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    if (bad && bad.getAttribute('type') !== 'radio' && bad.getAttribute('type') !== 'file') setTimeout(() => bad.focus({ preventScroll: true }), 450);
+    if (bad && bad.getAttribute('type') !== 'file') setTimeout(() => bad.focus({ preventScroll: true }), 450);
   };
   useEffect(() => () => { if (shot) URL.revokeObjectURL(shot); }, [shot]);
-  const extra = size === null ? 0 : product.sizes[size].extraKobo, unitPrice = product.priceKobo + extra;
-  const items = unitPrice * qty, total = items + product.deliveryKobo;
-  const totalText = naira2(total);
+  const sizeName = size === null ? null : product.sizes[size].name;
+  const choice = [designs && design !== null ? nameOf(design) : null, sizeName].filter(Boolean).join(' · ');
+  const thumb = product.images[designs && design !== null ? design : photo] ?? product.images[0];
+  const totalText = naira2(totalKobo);
 
   return (
-    <UploadForm action={placeOrder} className="ordform" submitLabel="Place order" busyLabel="Placing your order..." submitClass="btn big">
+    <UploadForm action={placeOrder} className="ordform" submitLabel={`Place order · ${totalText}`} busyLabel="Placing your order..." submitClass="btn big">
       <input type="hidden" name="product" value={product.id} />
       <input type="hidden" name="qty" value={qty} />
+      {designs && design !== null && <input type="hidden" name="design" value={design + 1} />}
+      {sizeName && <input type="hidden" name="size" value={sizeName} />}
       <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hp" aria-hidden="true" />
-
-      {designs.length > 0 && (
-        <div className="osec">
-          <h3><span aria-hidden="true">🎨</span> Choose your design{design !== null && <em> · {nameOf(design)}</em>}</h3>
-          <div className="designs" role="radiogroup" aria-label="Design">
-            {designs.map((img, i) => (
-              <label key={img} className={'design' + (design === i ? ' on' : '')}>
-                <input type="radio" name="design" value={i + 1} required checked={design === i} onChange={() => choose(i)} />
-                <img src={`/api/img/${img}`} alt={nameOf(i)} loading="lazy" />
-                <span>{nameOf(i)}</span>{design === i && <i className="dtick" aria-hidden="true">✓</i>}
-              </label>
-            ))}
-          </div>
-          {design === null && <p className="ohint left">Tap the one you want. We will send exactly this design.</p>}
-        </div>
-      )}
-
-      {product.sizes.length > 0 && (
-        <div className="osec">
-          <h3><span aria-hidden="true">📏</span> Choose size</h3>
-          <div className="sizes" role="radiogroup" aria-label="Size">
-            {product.sizes.map((x, i) => (
-              <label key={x.name} className={'sizeopt' + (size === i ? ' on' : '')}>
-                <input type="radio" name="size" value={x.name} required checked={size === i} onChange={() => setSize(i)} />
-                <b>{x.name}</b>{x.extraKobo > 0 && <span>+{naira2(x.extraKobo)}</span>}
-              </label>
-            ))}
-          </div>
-        </div>
-      )}
 
       <div className="osec" ref={box}>
         <h3><span aria-hidden="true">🎁</span> Your order</h3>
+        <div className="ochoice">
+          {thumb ? <img src={`/api/img/${thumb}`} alt="" /> : <span className="pnoimg">🎁</span>}
+          <div><b>{product.name}</b>{choice && <span>{choice}</span>}<span className="note">{naira2(unitKobo)} each</span></div>
+          {choice && <a href="#options" className="chip">Change</a>}
+        </div>
         <div className="qtyrow"><span>Quantity</span>
-          <div className="qty"><button type="button" onClick={() => setQty(Math.max(1, qty - 1))} aria-label="One fewer">−</button><b key={qty} aria-live="polite">{qty}</b><button type="button" onClick={() => setQty(Math.min(50, qty + 1))} aria-label="One more">+</button></div>
+          <div className="qty"><button type="button" onClick={() => setQty(qty - 1)} aria-label="One fewer">−</button><b key={qty} aria-live="polite">{qty}</b><button type="button" onClick={() => setQty(qty + 1)} aria-label="One more">+</button></div>
         </div>
       </div>
 
@@ -123,7 +91,7 @@ export default function OrderForm({ product, bank, prefill, countries }: Props) 
 
       <div className="osec">
         <h3 className="blue"><span aria-hidden="true">🧾</span> Payment summary</h3>
-        <div className="srow"><span>{size !== null ? product.sizes[size].name : 'Base price'}{design !== null ? ` · ${nameOf(design)}` : ''}{qty > 1 ? ` (${naira2(unitPrice)} × ${qty})` : ''}</span><span>{naira2(items)}</span></div>
+        <div className="srow"><span>{choice || 'Gift'}{qty > 1 ? ` (${naira2(unitKobo)} × ${qty})` : ''}</span><span>{naira2(itemsKobo)}</span></div>
         <div className="srow"><span>Delivery</span><span>{naira2(product.deliveryKobo)}</span></div>
         <div className="srow tot"><span>Total</span><b>{totalText}</b></div>
       </div>
@@ -135,7 +103,7 @@ export default function OrderForm({ product, bank, prefill, countries }: Props) 
           <dt>Bank</dt><dd>{bank.bank}</dd>
           <dt>Account number</dt><dd><b className="acct">{bank.number}</b><Copy text={bank.number} label="account number" /></dd>
           <dt>Account name</dt><dd>{bank.name}</dd>
-          <dt>Amount</dt><dd><b>{totalText}</b><Copy text={String(total / 100)} label="amount" /></dd>
+          <dt>Amount</dt><dd><b>{totalText}</b><Copy text={String(totalKobo / 100)} label="amount" /></dd>
         </dl>
       </div>
 
@@ -151,7 +119,7 @@ export default function OrderForm({ product, bank, prefill, countries }: Props) 
       </div>
 
       <div className="buybar">
-        <button type="button" onClick={buy}><span>{shot ? 'Place order' : 'Purchase Now'}</span><b key={total}>{totalText}</b><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg></button>
+        <button type="button" onClick={buy}><span>{shot ? 'Place order' : 'Purchase Now'}</span><b key={totalKobo}>{totalText}</b><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg></button>
       </div>
     </UploadForm>
   );
