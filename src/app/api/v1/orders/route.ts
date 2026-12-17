@@ -28,7 +28,7 @@ export async function POST(req: Request) {
   const qty = Number(b.quantity ?? 1);
   if (!Number.isInteger(qty) || qty < 1 || qty > 50) return fail(422, 'bad_quantity', 'quantity must be a whole number from 1 to 50.');
   const design = pickDesign(product, str(b.design, 60));
-  if ('error' in design) return fail(422, 'design_required', `${design.error} This gift lets the customer choose; send "design": a number from the product's designs list.`);
+  if ('error' in design) return fail(422, 'design_required', `${design.error} Send "design": a number from the product's designs list, or leave it out for the default.`);
   const size = pickSize(product, str(b.size, 40));
   if ('error' in size) return fail(422, 'size_required', `${size.error} Send "size": the size name or its number from the product's sizes list.`);
   const country = str(r.country, 60);

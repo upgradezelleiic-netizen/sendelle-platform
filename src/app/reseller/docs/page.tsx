@@ -62,7 +62,7 @@ export default function Docs() {
       "city": "Benin City", "state": "Edo", "country": "NG"
     }
   }'`}</Code>
-        <p>Required: <code>product_id</code>, <code>recipient.name</code>, <code>recipient.phone</code>, <code>recipient.street</code>, <code>recipient.city</code>, <code>recipient.country</code> (a 2-letter code like <code>NG</code> or a country name). Everything else is optional. If a gift has <code>"choose_design": true</code>, also send <code>"design"</code>: the number from its <code>designs</code> list (1, 2, 3...), and we send exactly that one. If it has <code>sizes</code>, send <code>"size"</code> too (the name, like <code>"4PCS"</code>, or its number); your price for each size is in the list.</p>
+        <p>Required: <code>product_id</code>, <code>recipient.name</code>, <code>recipient.phone</code>, <code>recipient.street</code>, <code>recipient.city</code>, <code>recipient.country</code> (a 2-letter code like <code>NG</code> or a country name). Everything else is optional. If a gift has <code>"choose_design": true</code>, you can send <code>"design"</code>: the number from its <code>designs</code> list (1, 2, 3...), and we send exactly that one. Leave it out for the default. If it has <code>sizes</code>, send <code>"size"</code> too (the name, like <code>"4PCS"</code>, or its number); your price for each size is in the list.</p>
         <Code>{`201 Created
 {
   "data": {

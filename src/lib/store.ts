@@ -302,9 +302,10 @@ export async function relatedProducts(p: StoreProduct, n = 8): Promise<StoreProd
 export function pickDesign(p: StoreProduct, raw: string): { image: string | null } | { error: string } {
   if (!p.pickDesign || p.images.length < 2) return { image: null };
   const v = raw.trim();
+  if (!v || /^(0|default)$/i.test(v)) return { image: null }; // "Default": no particular design, we send it as shown
   const byNumber = /^\d{1,2}$/.test(v) ? p.images[Number(v) - 1] : undefined;
   const img = byNumber ?? (p.images.includes(v) ? v : undefined);
-  return img ? { image: img } : { error: `Choose a design (1 to ${p.images.length}).` };
+  return img ? { image: img } : { error: `Choose a design (1 to ${p.images.length}), or Default.` };
 }
 /** Validates the size the customer picked (by name or 1-based number). Gifts without sizes return null. */
 export function pickSize(p: StoreProduct, raw: string): { size: Size | null } | { error: string } {

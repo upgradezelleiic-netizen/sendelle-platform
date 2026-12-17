@@ -13,8 +13,8 @@ export type GiftProduct = {
 };
 type Ctx = {
   product: GiftProduct; designs: boolean; nameOf: (i: number) => string;
-  photo: number; design: number | null; size: number | null; qty: number;
-  setQty: (n: number) => void; setSize: (i: number) => void; showPhoto: (i: number) => void; pickDesign: (i: number) => void;
+  photo: number; design: number | null; size: number | null; qty: number; auto: boolean;
+  setQty: (n: number) => void; setSize: (i: number) => void; showPhoto: (i: number) => void; pickDesign: (i: number | null) => void;
   unitKobo: number; itemsKobo: number; totalKobo: number;
 };
 const GiftCtx = createContext<Ctx | null>(null);
@@ -26,21 +26,34 @@ export const useGift = () => {
 
 export function GiftProvider({ product, children }: { product: GiftProduct; children: ReactNode }) {
   const designs = product.pickDesign && product.images.length > 1;
+  const n = product.images.length;
   const [photo, setPhoto] = useState(0);
-  // the first design and the first size are picked from the start, so the price you see is always the price you pay
-  const [design, setDesign] = useState<number | null>(designs ? 0 : null);
+  // "Default" (null) is picked first: the photos play as a slideshow until the customer picks one
+  const [design, setDesign] = useState<number | null>(null);
+  const [auto, setAuto] = useState(true);
+  // the first size is picked from the start, so the price you see is always the price you pay
   const [size, setSize] = useState<number | null>(product.sizes.length ? 0 : null);
   const [qty, setQtyRaw] = useState(1);
+
+  useEffect(() => {
+    if (!auto || n < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const t = window.setInterval(() => { if (!document.hidden) setPhoto((p) => (p + 1) % n); }, 3500);
+    return () => window.clearInterval(t);
+  }, [auto, n]);
+
   const unitKobo = product.priceKobo + (size === null ? 0 : product.sizes[size]?.extraKobo ?? 0);
   const itemsKobo = unitKobo * qty;
   const value: Ctx = {
     product, designs, nameOf: (i) => product.labels[i] || `Design ${i + 1}`,
-    photo, design, size, qty,
-    setQty: (n) => setQtyRaw(Math.max(1, Math.min(50, n))),
+    photo, design, size, qty, auto,
+    setQty: (q) => setQtyRaw(Math.max(1, Math.min(50, q))),
     setSize,
-    // swiping the photos changes the design when the gift has designs, and the other way round
-    showPhoto: (i) => { setPhoto(i); if (designs) setDesign(i); },
-    pickDesign: (i) => { setDesign(i); setPhoto(i); },
+    // a photo the customer opens themselves stops the slideshow; on a gift with designs it also becomes their pick
+    showPhoto: (i) => { setPhoto(i); setAuto(false); if (designs) setDesign(i); },
+    pickDesign: (i) => {
+      setDesign(i);
+      if (i === null) setAuto(true); else { setPhoto(i); setAuto(false); }
+    },
     unitKobo, itemsKobo, totalKobo: itemsKobo + product.deliveryKobo,
   };
   return <GiftCtx.Provider value={value}>{children}</GiftCtx.Provider>;
@@ -51,46 +64,47 @@ const Chev = ({ left }: { left?: boolean }) => (
 );
 
 export function GiftGallery() {
-  const { product, photo, showPhoto, designs, nameOf } = useGift();
-  const ref = useRef<HTMLDivElement>(null);
-  const fromScroll = useRef(false);
+  const { product, photo, showPhoto, designs, design, nameOf, auto } = useGift();
+  const thumbs = useRef<HTMLDivElement>(null);
+  const touch = useRef<number | null>(null);
   const n = product.images.length;
 
-  // a picked design (or an arrow) slides the gallery to that photo
+  // keep the highlighted thumbnail in view, without moving the page
   useEffect(() => {
-    const g = ref.current, img = g?.children[photo] as HTMLElement | undefined;
-    if (fromScroll.current) { fromScroll.current = false; return; }
-    if (g && img && Math.abs(g.scrollLeft - img.offsetLeft) > 4) g.scrollTo({ left: img.offsetLeft, behavior: 'smooth' });
+    const row = thumbs.current, t = row?.children[photo] as HTMLElement | undefined;
+    if (row && t) row.scrollTo({ left: t.offsetLeft - row.clientWidth / 2 + t.clientWidth / 2, behavior: 'smooth' });
   }, [photo]);
 
-  // a swipe that settles on a photo picks it
-  useEffect(() => {
-    const g = ref.current;
-    if (!g || n < 2) return;
-    let t: number | undefined;
-    const onScroll = () => {
-      window.clearTimeout(t);
-      t = window.setTimeout(() => {
-        let best = 0, dist = Infinity;
-        Array.from(g.children).forEach((c, i) => { const d = Math.abs((c as HTMLElement).offsetLeft - g.scrollLeft); if (d < dist) { dist = d; best = i; } });
-        if (best !== photo) { fromScroll.current = true; showPhoto(best); }
-      }, 120);
-    };
-    g.addEventListener('scroll', onScroll, { passive: true });
-    return () => { g.removeEventListener('scroll', onScroll); window.clearTimeout(t); };
-  });
-
   if (!n) return <div className="pnoimg big">🎁</div>;
+  const go = (d: number) => showPhoto((photo + d + n) % n);
   return (
     <div className="gwrap">
-      <div className="gallery" ref={ref} tabIndex={0} aria-label={`${n} photo${n === 1 ? '' : 's'}, swipe to see more`}>
-        {product.images.map((id, i) => <img key={id} src={`/api/img/${id}`} alt={i === 0 ? product.name : designs ? nameOf(i) : ''} loading={i ? 'lazy' : 'eager'} />)}
+      <div className="gstage" aria-roledescription="carousel" aria-label={`${product.name} photos`}
+        onTouchStart={(e) => { touch.current = e.touches[0].clientX; }}
+        onTouchEnd={(e) => {
+          const x = touch.current; touch.current = null;
+          if (x === null || n < 2) return;
+          const dx = e.changedTouches[0].clientX - x;
+          if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1);
+        }}>
+        {product.images.map((id, i) => (
+          <img key={id} src={`/api/img/${id}`} alt={i === photo ? (designs ? nameOf(i) : product.name) : ''} aria-hidden={i !== photo}
+            className={i === photo ? 'on' : ''} loading={i < 2 ? 'eager' : 'lazy'} />
+        ))}
+        {n > 1 && <>
+          <button type="button" className="garrow l" aria-label="Previous photo" onClick={() => go(-1)}><Chev left /></button>
+          <button type="button" className="garrow r" aria-label="Next photo" onClick={() => go(1)}><Chev /></button>
+          <span className="gcount" aria-live={auto ? 'off' : 'polite'}>{designs && design !== null ? `${nameOf(design)} · ` : ''}{photo + 1} / {n}</span>
+          {auto && <span className="gdots" aria-hidden="true">{product.images.map((id, i) => <i key={id} className={i === photo ? 'on' : ''} />)}</span>}
+        </>}
       </div>
-      {n > 1 && <>
-        <button type="button" className="garrow l" aria-label="Previous photo" onClick={() => showPhoto((photo - 1 + n) % n)}><Chev left /></button>
-        <button type="button" className="garrow r" aria-label="Next photo" onClick={() => showPhoto((photo + 1) % n)}><Chev /></button>
-        <span className="gcount" aria-live="polite">{designs ? `${nameOf(photo)} · ` : ''}{photo + 1} / {n}</span>
-      </>}
+      {n > 1 && <div className="gthumbs" ref={thumbs}>
+        {product.images.map((id, i) => (
+          <button key={id} type="button" className={'gthumb' + (i === photo ? ' on' : '')} aria-label={`Show ${designs ? nameOf(i) : `photo ${i + 1}`}`} aria-pressed={i === photo} onClick={() => showPhoto(i)}>
+            <img src={`/api/img/${id}`} alt="" loading="lazy" />
+          </button>
+        ))}
+      </div>}
     </div>
   );
 }
@@ -102,8 +116,12 @@ export function GiftPickers() {
   return (
     <div className="gpick" id="options">
       {designs && <div className="gpsec">
-        <h3>Select design <em>· {nameOf(design ?? 0)}</em></h3>
+        <h3>Select design <em>· {design === null ? 'Default' : nameOf(design)}</em></h3>
         <div className="designs" role="radiogroup" aria-label="Design">
+          <button type="button" role="radio" aria-checked={design === null} className={'design dflt' + (design === null ? ' on' : '')} onClick={() => pickDesign(null)}>
+            <span className="dno" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="9" /><path d="M5.6 5.6l12.8 12.8" /></svg></span>
+            <span>Default</span>{design === null && <i className="dtick" aria-hidden="true">✓</i>}
+          </button>
           {product.images.map((img, i) => (
             <button key={img} type="button" role="radio" aria-checked={design === i} className={'design' + (design === i ? ' on' : '')} onClick={() => pickDesign(i)}>
               <img src={`/api/img/${img}`} alt="" loading="lazy" />

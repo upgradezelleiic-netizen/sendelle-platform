@@ -36,7 +36,7 @@ export default function OrderForm({ bank, prefill, countries }: Props) {
   };
   useEffect(() => () => { if (shot) URL.revokeObjectURL(shot); }, [shot]);
   const sizeName = size === null ? null : product.sizes[size].name;
-  const choice = [designs && design !== null ? nameOf(design) : null, sizeName].filter(Boolean).join(' · ');
+  const choice = [designs ? (design !== null ? nameOf(design) : 'Default') : null, sizeName].filter(Boolean).join(' · ');
   const thumb = product.images[designs && design !== null ? design : photo] ?? product.images[0];
   const totalText = naira2(totalKobo);
 
