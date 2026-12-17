@@ -1,6 +1,7 @@
 'use client';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { naira2 } from '@/lib/format';
+import { couponDiscount, zoneFor, type Addon, type CouponRule, type Zone } from '@/lib/giftprice';
 
 /**
  * One shared state for everything on a gift page: the photo showing, the design and size picked,
@@ -9,13 +10,18 @@ import { naira2 } from '@/lib/format';
  */
 export type GiftProduct = {
   id: string; name: string; priceKobo: number; deliveryKobo: number;
-  images: string[]; pickDesign: boolean; labels: string[]; sizes: { name: string; extraKobo: number }[];
+  images: string[]; pickDesign: boolean; labels: string[]; sizes: { name: string; extraKobo: number }[]; compareKobo: number | null;
 };
+export type AppliedCoupon = CouponRule & { label: string };
 type Ctx = {
   product: GiftProduct; designs: boolean; nameOf: (i: number) => string;
   photo: number; design: number | null; size: number | null; qty: number; auto: boolean;
   setQty: (n: number) => void; setSize: (i: number) => void; showPhoto: (i: number) => void; pickDesign: (i: number | null) => void;
   unitKobo: number; itemsKobo: number; totalKobo: number;
+  addons: Addon[]; picked: string[]; toggleAddon: (id: string) => void; addonsKobo: number;
+  coupon: AppliedCoupon | null; setCoupon: (c: AppliedCoupon | null) => void; discountKobo: number;
+  country: string; setCountry: (c: string) => void; state: string; setState: (s: string) => void;
+  zone: Zone | null; deliveryKobo: number;
 };
 const GiftCtx = createContext<Ctx | null>(null);
 export const useGift = () => {
@@ -24,7 +30,7 @@ export const useGift = () => {
   return c;
 };
 
-export function GiftProvider({ product, children }: { product: GiftProduct; children: ReactNode }) {
+export function GiftProvider({ product, addons = [], zones = [], children }: { product: GiftProduct; addons?: Addon[]; zones?: Zone[]; children: ReactNode }) {
   const designs = product.pickDesign && product.images.length > 1;
   const n = product.images.length;
   const [photo, setPhoto] = useState(0);
@@ -34,6 +40,10 @@ export function GiftProvider({ product, children }: { product: GiftProduct; chil
   // the first size is picked from the start, so the price you see is always the price you pay
   const [size, setSize] = useState<number | null>(product.sizes.length ? 0 : null);
   const [qty, setQtyRaw] = useState(1);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [coupon, setCoupon] = useState<AppliedCoupon | null>(null);
+  const [country, setCountry] = useState('NG');
+  const [state, setState] = useState('');
 
   useEffect(() => {
     if (!auto || n < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -43,6 +53,10 @@ export function GiftProvider({ product, children }: { product: GiftProduct; chil
 
   const unitKobo = product.priceKobo + (size === null ? 0 : product.sizes[size]?.extraKobo ?? 0);
   const itemsKobo = unitKobo * qty;
+  const addonsKobo = addons.filter((a) => picked.includes(a.id)).reduce((t, a) => t + a.priceKobo, 0);
+  const discountKobo = couponDiscount(coupon, itemsKobo + addonsKobo);
+  const zone = zoneFor(zones, country, state);
+  const deliveryKobo = product.deliveryKobo + (zone?.extraKobo ?? 0);
   const value: Ctx = {
     product, designs, nameOf: (i) => product.labels[i] || `Design ${i + 1}`,
     photo, design, size, qty, auto,
@@ -54,7 +68,9 @@ export function GiftProvider({ product, children }: { product: GiftProduct; chil
       setDesign(i);
       if (i === null) setAuto(true); else { setPhoto(i); setAuto(false); }
     },
-    unitKobo, itemsKobo, totalKobo: itemsKobo + product.deliveryKobo,
+    unitKobo, itemsKobo, totalKobo: itemsKobo + addonsKobo - discountKobo + deliveryKobo,
+    addons, picked, toggleAddon: (id) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id])), addonsKobo,
+    coupon, setCoupon, discountKobo, country, setCountry, state, setState, zone, deliveryKobo,
   };
   return <GiftCtx.Provider value={value}>{children}</GiftCtx.Provider>;
 }
@@ -146,12 +162,14 @@ export function GiftPickers() {
 
 /** The price under the title: always the price of what is picked right now. */
 export function GiftPrice() {
-  const { product, unitKobo, qty, totalKobo, size } = useGift();
+  const { product, unitKobo, qty, totalKobo, size, deliveryKobo, zone, addonsKobo, discountKobo } = useGift();
+  const was = product.compareKobo ? product.compareKobo + (size === null ? 0 : product.sizes[size]?.extraKobo ?? 0) : null;
+  const off = was ? Math.round(((was - unitKobo) / was) * 100) : 0;
   return (
     <div className="gprice">
-      <b key={unitKobo}>{naira2(unitKobo)}</b>
-      <span>{size !== null ? `${product.sizes[size].name} · ` : ''}+ {naira2(product.deliveryKobo)} delivery</span>
-      <span className="gtotal">You pay <b>{naira2(totalKobo)}</b>{qty > 1 ? ` for ${qty}` : ''}, delivery included</span>
+      <div className="gpline"><b key={unitKobo}>{naira2(unitKobo)}</b>{was && <><s>{naira2(was)}</s><em className="saletag">−{off}%</em></>}</div>
+      <span>{size !== null ? `${product.sizes[size].name} · ` : ''}+ {naira2(deliveryKobo)} delivery{zone ? ` to ${zone.name}` : ''}</span>
+      <span className="gtotal">You pay <b>{naira2(totalKobo)}</b>{qty > 1 ? ` for ${qty}` : ''}{addonsKobo ? ' with extras' : ''}{discountKobo ? ' after your coupon' : ''}, delivery included</span>
     </div>
   );
 }

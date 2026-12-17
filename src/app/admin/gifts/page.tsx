@@ -23,6 +23,7 @@ function Fields({ p }: { p?: StoreProduct }) {
       <label className="fld">Delivery fee (₦)<input name="delivery" required inputMode="decimal" defaultValue={p ? p.deliveryKobo / 100 : ''} placeholder="1000" /></label>
       <label className="fld">Delivery time<input name="delivery_text" defaultValue={p?.deliveryText ?? '2-10 days'} placeholder="2-10 days" /></label>
     </div>
+    <label className="fld">Old price (₦, optional) <span className="note">Fill this to put the gift on sale: customers see it crossed out next to the price.</span><input name="compare" inputMode="decimal" defaultValue={p?.compareKobo ? p.compareKobo / 100 : ''} placeholder="e.g. 45000" /></label>
     <label className="fld">Description<textarea name="description" rows={4} defaultValue={p?.description} placeholder="What is in the gift, size, colours, what the recipient gets..." /></label>
     <label className="fld">Sizes or options with extra price (optional, one per line)
       <textarea name="sizes" rows={3} defaultValue={p?.sizes.map((x) => `${x.name} = ${x.extraKobo / 100}`).join('\n')} placeholder={'2PCS = 0\n4PCS = 20000\n6PCS = 35000'} />
@@ -58,7 +59,7 @@ export default async function Gifts({ searchParams }: { searchParams: Promise<{ 
       <details className="panel gitem" key={p.id}>
         <summary>
           {p.images[0] ? <img src={`/api/img/${p.images[0]}`} alt="" /> : <span className="pnoimg">🎁</span>}
-          <span className="gsum"><b>{p.name}</b><span className="note">{catLabel(p.category)} · {naira2(p.priceKobo)} + {naira2(p.deliveryKobo)} delivery · {p.images.length} photo{p.images.length === 1 ? '' : 's'}{p.sizes.length ? ` · ${p.sizes.length} sizes` : ''}</span></span>
+          <span className="gsum"><b>{p.name}</b><span className="note">{catLabel(p.category)} · {naira2(p.priceKobo)} + {naira2(p.deliveryKobo)} delivery · {p.images.length} photo{p.images.length === 1 ? '' : 's'}{p.sizes.length ? ` · ${p.sizes.length} sizes` : ''}{p.compareKobo ? ' · 🏷️ on sale' : ''}</span></span>
           <span className={'pill ' + (p.active ? 'ok' : 'warn')}>{p.active ? 'In shop' : 'Hidden'}</span>
         </summary>
         {p.images.length > 0 && <div className="gphotos">{p.images.map((id, i) => (

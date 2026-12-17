@@ -6,6 +6,7 @@ import { choiceText, getOrderByNumber, STATUS_LABEL, STEPS, WHATSAPP } from '@/l
 import UploadForm from '@/components/UploadForm';
 import { leaveReview } from '@/app/store-actions';
 import { naira2 } from '@/lib/format';
+import { slotLabel } from '@/lib/giftprice';
 import Confetti from '@/components/Confetti';
 
 export const dynamic = 'force-dynamic';
@@ -51,6 +52,8 @@ export default async function TrackOrder({ params, searchParams }: { params: Pro
         </ol>
       )}
 
+      {o.deliveryPhoto && <section className="box dshot"><h3>📷 Your gift, delivered</h3><img src={`/api/img/${o.deliveryPhoto}`} alt="Your gift being delivered" /></section>}
+
       {o.status === 'delivered' && !o.resellerId && (o.reviewed
         ? <p className="tnote">⭐ Thank you for reviewing your gift!</p>
         : <section className="box treview">
@@ -73,12 +76,16 @@ export default async function TrackOrder({ params, searchParams }: { params: Pro
           <div><b>{o.productName}</b><span className="note">Quantity {o.qty}{choiceText(o) ? ` · ${choiceText(o)}` : ''}</span></div>
         </div>
         <div className="srow"><span>Gift{o.qty > 1 ? ` × ${o.qty}` : ''}</span><span>{naira2(o.unitKobo * o.qty)}</span></div>
-        <div className="srow"><span>Delivery</span><span>{naira2(o.deliveryKobo)}</span></div>
+        {o.addons.map((a, i) => <div className="srow" key={i}><span>+ {a.name}</span><span>{naira2(a.priceKobo)}</span></div>)}
+        {o.discountKobo > 0 && <div className="srow disc"><span>Coupon {o.couponCode}</span><span>−{naira2(o.discountKobo)}</span></div>}
+        <div className="srow"><span>Delivery{o.zoneName ? ` (${o.zoneName})` : ''}</span><span>{naira2(o.deliveryKobo)}</span></div>
         <div className="srow tot"><span>Total paid</span><b>{naira2(o.totalKobo)}</b></div>
         <dl className="kv">
           <dt>Recipient</dt><dd>{o.recipientName}</dd>
           <dt>Deliver to</dt><dd>{[o.street, o.apartment, o.city, o.state, o.country].filter(Boolean).join(', ')}</dd>
           {o.deliverOn && <><dt>Delivery date</dt><dd>{o.deliverOn}</dd></>}
+          <dt>Delivery time</dt><dd>{slotLabel(o.timeSlot)}</dd>
+          {o.anonymous && <><dt>Sender</dt><dd>Anonymous 🤫 (we won't tell the recipient)</dd></>}
           {o.loveNote && <><dt>Love note</dt><dd>“{o.loveNote}”</dd></>}
           <dt>Placed</dt><dd>{when(o.createdAt)}</dd>
           <dt>Payment screenshot</dt><dd>{o.proofImage ? 'Received ✓' : 'Not received'}</dd>

@@ -4,6 +4,8 @@ import UploadForm from './UploadForm';
 import { placeOrder } from '@/app/store-actions';
 import { naira2 } from '@/lib/format';
 import { useGift } from './GiftOptions';
+import { checkCoupon } from '@/app/store-actions';
+import { NG_STATES, TIME_SLOTS } from '@/lib/giftprice';
 
 type Props = {
   bank: { bank: string; number: string; name: string };
@@ -21,7 +23,22 @@ function Copy({ text, label }: { text: string; label: string }) {
 }
 
 export default function OrderForm({ bank, prefill, countries }: Props) {
-  const { product, designs, nameOf, design, size, qty, setQty, photo, unitKobo, itemsKobo, totalKobo } = useGift();
+  const { product, designs, nameOf, design, size, qty, setQty, photo, unitKobo, itemsKobo, totalKobo,
+    addons, picked, toggleAddon, coupon, setCoupon, discountKobo, country, setCountry, state, setState, zone, deliveryKobo } = useGift();
+  const [code, setCode] = useState('');
+  const [codeMsg, setCodeMsg] = useState<string | null>(null);
+  const [checking, setChecking] = useState(false);
+  const apply = async () => {
+    if (!code.trim()) return;
+    setChecking(true); setCodeMsg(null);
+    try {
+      const r = await checkCoupon(code);
+      if (r.ok) { setCoupon({ code: r.code, kind: r.kind, value: r.value, minKobo: r.minKobo, label: r.label }); setCode(''); }
+      else setCodeMsg(r.error);
+    } catch { setCodeMsg('Could not check the code. Try again.'); }
+    setChecking(false);
+  };
+  const couponShort = coupon && discountKobo === 0 && coupon.minKobo > 0 ? `Add ${naira2(coupon.minKobo - (itemsKobo + addons.filter((a) => picked.includes(a.id)).reduce((t, a) => t + a.priceKobo, 0)))} more to use ${coupon.code}.` : null;
   const [shot, setShot] = useState<string | null>(null);
   const box = useRef<HTMLDivElement>(null);
   /** sticky button: place the order when everything is filled, otherwise take the customer to the next thing to fill */
@@ -46,6 +63,8 @@ export default function OrderForm({ bank, prefill, countries }: Props) {
       <input type="hidden" name="qty" value={qty} />
       {designs && design !== null && <input type="hidden" name="design" value={design + 1} />}
       {sizeName && <input type="hidden" name="size" value={sizeName} />}
+      {coupon && <input type="hidden" name="coupon" value={coupon.code} />}
+      {picked.map((id) => <input key={id} type="hidden" name="addon" value={id} />)}
       <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hp" aria-hidden="true" />
 
       <div className="osec" ref={box}>
@@ -59,6 +78,24 @@ export default function OrderForm({ bank, prefill, countries }: Props) {
           <div className="qty"><button type="button" onClick={() => setQty(qty - 1)} aria-label="One fewer">−</button><b key={qty} aria-live="polite">{qty}</b><button type="button" onClick={() => setQty(qty + 1)} aria-label="One more">+</button></div>
         </div>
       </div>
+
+      {addons.length > 0 && (
+        <div className="osec">
+          <h3><span aria-hidden="true">✨</span> Add something extra <em>(Optional)</em></h3>
+          <div className="addons">
+            {addons.map((a) => {
+              const on = picked.includes(a.id);
+              return (
+                <button key={a.id} type="button" className={'addon' + (on ? ' on' : '')} aria-pressed={on} onClick={() => toggleAddon(a.id)}>
+                  {a.image ? <img src={`/api/img/${a.image}`} alt="" loading="lazy" /> : <span className="pnoimg">🎁</span>}
+                  <span className="an">{a.name}</span><b>+{naira2(a.priceKobo)}</b>
+                  <i className="acheck" aria-hidden="true">{on ? '✓' : '+'}</i>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       <div className="osec">
         <h3><span aria-hidden="true">👤</span> Your details</h3>
@@ -74,12 +111,21 @@ export default function OrderForm({ bank, prefill, countries }: Props) {
         <textarea name="street" required rows={2} placeholder="Street address" />
         <input name="apartment" placeholder="Apartment, suite, unit, etc. (Optional)" />
         <input name="city" required placeholder="City" />
-        <input name="state" placeholder="State" />
-        <select name="country" required defaultValue="NG" aria-label="Country">
-          {countries.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
+        <select name="country" required value={country} onChange={(e) => { setCountry(e.target.value); setState(''); }} aria-label="Country">
+          {countries.map(([c, name]) => <option key={c} value={c}>{name}</option>)}
         </select>
+        {country === 'NG'
+          ? <select name="state" required value={state} onChange={(e) => setState(e.target.value)} aria-label="State">
+              <option value="" disabled>Choose state</option>
+              {NG_STATES.map((st) => <option key={st} value={st}>{st}</option>)}
+            </select>
+          : <input name="state" placeholder="State / region" value={state} onChange={(e) => setState(e.target.value)} />}
+        <p className="ohint left zonehint">🚚 Delivery {zone ? `to ${zone.name}` : country === 'NG' && !state ? '' : 'here'}: <b>{naira2(deliveryKobo)}</b>{zone && zone.extraKobo > 0 ? ` (includes +${naira2(zone.extraKobo)} for ${zone.name})` : ''}</p>
         <input name="zip" placeholder="ZIP code (Optional)" />
-        <label className="olabel">Delivery date (optional)<input name="deliver_on" type="date" /></label>
+        <div className="inline2">
+          <label className="olabel">Delivery date (optional)<input name="deliver_on" type="date" /></label>
+          <label className="olabel">Delivery time<select name="time_slot" defaultValue="">{TIME_SLOTS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+        </div>
         <textarea name="notes" rows={2} placeholder="Additional notes (gate code, landmark, etc.)" />
       </div>
 
@@ -87,13 +133,24 @@ export default function OrderForm({ bank, prefill, countries }: Props) {
         <h3><span className="heart" aria-hidden="true">❤</span> Love note <em>(Optional)</em></h3>
         <textarea name="love_note" rows={4} maxLength={600} className="love" placeholder="Write a heartfelt message to be included with your gift..." />
         <p className="ohint">This note will be printed on a card.</p>
+        <label className="anon"><input type="checkbox" name="anonymous" /> <span><b>Send anonymously</b><br />We will not tell the recipient who sent it. 🤫</span></label>
       </div>
 
       <div className="osec">
         <h3 className="blue"><span aria-hidden="true">🧾</span> Payment summary</h3>
         <div className="srow"><span>{choice || 'Gift'}{qty > 1 ? ` (${naira2(unitKobo)} × ${qty})` : ''}</span><span>{naira2(itemsKobo)}</span></div>
-        <div className="srow"><span>Delivery</span><span>{naira2(product.deliveryKobo)}</span></div>
+        {addons.filter((a) => picked.includes(a.id)).map((a) => <div className="srow" key={a.id}><span>+ {a.name}</span><span>{naira2(a.priceKobo)}</span></div>)}
+        {coupon && discountKobo > 0 && <div className="srow disc"><span>Coupon {coupon.code} ({coupon.label})</span><span>−{naira2(discountKobo)}</span></div>}
+        <div className="srow"><span>Delivery{zone ? ` (${zone.name})` : ''}</span><span>{naira2(deliveryKobo)}</span></div>
         <div className="srow tot"><span>Total</span><b>{totalText}</b></div>
+        <div className="coupon">
+          {coupon
+            ? <p className="cpon">🏷️ <b>{coupon.code}</b> applied · {coupon.label} <button type="button" className="chip" onClick={() => setCoupon(null)}>Remove</button></p>
+            : <div className="cprow"><input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="Coupon code" aria-label="Coupon code" maxLength={40}
+                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); apply(); } }} /><button type="button" className="btn sm" onClick={apply} disabled={checking || !code.trim()}>{checking ? '...' : 'Apply'}</button></div>}
+          {codeMsg && <p className="aerr">{codeMsg}</p>}
+          {couponShort && <p className="ohint left">{couponShort}</p>}
+        </div>
       </div>
 
       <div className="osec bankbox">

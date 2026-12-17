@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
-import { getProduct, productReviews, relatedProducts, BANK } from '@/lib/store';
+import { getProduct, listAddons, listZones, productReviews, relatedProducts, BANK } from '@/lib/store';
 import { getUser } from '@/lib/auth';
 import { COUNTRIES } from '@/lib/countries';
 import { catLabel } from '@/lib/categories';
@@ -30,13 +30,14 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 export default async function Gift({ params }: { params: Promise<{ id: string }> }) {
   const p = await getProduct((await params).id);
   if (!p || !p.active) notFound();
-  const [u, reviews, related] = await Promise.all([getUser(), productReviews(p.id), relatedProducts(p)]);
+  const [u, reviews, related, addons, zones] = await Promise.all([getUser(), productReviews(p.id), relatedProducts(p), listAddons(), listZones()]);
   const countries = Object.entries(COUNTRIES).map(([k, c]) => [k, c.name] as [string, string]).sort((a, b) => a[1].localeCompare(b[1]));
 
   return (
     <main className="wrap page gift">
       <p className="crumb"><Link href="/#gifts">← All gifts</Link></p>
-      <GiftProvider product={{ id: p.id, name: p.name, priceKobo: p.priceKobo, deliveryKobo: p.deliveryKobo, images: p.images, pickDesign: p.pickDesign, labels: p.labels, sizes: p.sizes }}>
+      <GiftProvider product={{ id: p.id, name: p.name, priceKobo: p.priceKobo, deliveryKobo: p.deliveryKobo, images: p.images, pickDesign: p.pickDesign, labels: p.labels, sizes: p.sizes, compareKobo: p.compareKobo }}
+        addons={addons.map(({ id, name, priceKobo, image }) => ({ id, name, priceKobo, image }))} zones={zones}>
       <div className="gtwo">
         <div className="gleft">
           <GiftGallery />

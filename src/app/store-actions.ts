@@ -1,6 +1,8 @@
 'use server';
 import { getUser } from '@/lib/auth';
-import { addOrderReview, createOrder, getOrderByNumber, getProduct, pickDesign, pickSize } from '@/lib/store';
+import { addOrderReview, createOrder, findCoupon, getOrderByNumber, getProduct, OrderError, pickDesign, pickSize } from '@/lib/store';
+import { alertNewOrder, sendReceipt } from '@/lib/mail';
+import { couponText, TIME_SLOTS } from '@/lib/giftprice';
 import { COUNTRIES } from '@/lib/countries';
 
 export type ActionResult = { error?: string; ok?: string; redirect?: string };
@@ -41,9 +43,16 @@ export async function placeOrder(f: FormData): Promise<ActionResult> {
     if (!(proof instanceof File) || proof.size === 0) return { error: 'Please upload the screenshot of your transfer.' };
 
     const user = await getUser();
-    const { number, key } = await createOrder({ ...d, country, deliverOn, qty, product, proof, chosenImage: design.image, size: size.size, customerId: user?.id ?? null });
+    const slot = s(f, 'time_slot', 20);
+    const { number, key, order } = await createOrder({
+      ...d, country, deliverOn, qty, product, proof, chosenImage: design.image, size: size.size, customerId: user?.id ?? null,
+      addonIds: f.getAll('addon').map(String), coupon: s(f, 'coupon', 40), countryCode: code,
+      anonymous: f.get('anonymous') === 'on', timeSlot: TIME_SLOTS.some(([k]) => k === slot) ? slot : '',
+    });
+    await Promise.allSettled([alertNewOrder(order), sendReceipt(order)]);
     return { redirect: `/track/${number}?k=${key}&new=1` };
   } catch (e: any) {
+    if (e instanceof OrderError) return { error: e.message };
     const msg = String(e?.message ?? '');
     return { error: /picture|too large|upload/i.test(msg) ? msg : 'We could not place your order. Please try again, or message us on WhatsApp.' };
   }
@@ -64,4 +73,11 @@ export async function leaveReview(f: FormData): Promise<ActionResult> {
   } catch {
     return { error: 'We could not save your review. Please try again.' };
   }
+}
+
+/** Lets the order form show a coupon's discount before the customer pays. The real check happens again when the order is placed. */
+export async function checkCoupon(code: string): Promise<{ ok: true; code: string; kind: 'percent' | 'amount'; value: number; minKobo: number; label: string } | { ok: false; error: string }> {
+  const c = await findCoupon(String(code ?? ''));
+  if (!c) return { ok: false, error: 'That code is not valid or has expired.' };
+  return { ok: true, code: c.code, kind: c.kind, value: c.value, minKobo: c.minKobo, label: couponText(c) };
 }

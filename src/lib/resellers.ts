@@ -1,4 +1,5 @@
 import 'server-only';
+import { alertNewOrder } from './mail';
 import { createHash, randomBytes } from 'node:crypto';
 import { query } from './server';
 import { ensureStore, hasDb, isUuid, ORDER_SELECT, orderNumber, toOrder, type Size, type StoreOrder, type StoreProduct } from './store';
@@ -101,7 +102,7 @@ export async function refundOrder(orderId: string): Promise<boolean> {
 export interface ResellerOrderInput {
   product: StoreProduct; qty: number; reference: string | null;
   senderName: string; recipientName: string; recipientPhone: string; street: string; apartment: string; city: string; state: string; country: string; zip: string;
-  notes: string; loveNote: string; deliverOn: string | null; chosenImage?: string | null; size?: Size | null;
+  notes: string; loveNote: string; deliverOn: string | null; chosenImage?: string | null; size?: Size | null; anonymous?: boolean; timeSlot?: string;
 }
 export type PlaceResult = { ok: true; order: StoreOrder; balanceKobo: number } | { ok: false; error: string; status: number };
 
@@ -123,22 +124,24 @@ export async function placeResellerOrder(rs: Reseller, o: ResellerOrderInput): P
         `with debit as (update store_resellers set balance_kobo = balance_kobo - $8::bigint where user_id = $1::uuid and status = 'approved' and balance_kobo >= $8::bigint returning balance_kobo),
          ins as (insert into store_orders (number, access_key, product_id, product_name, unit_kobo, delivery_kobo, qty, total_kobo, customer_id,
              sender_name, sender_email, sender_phone, recipient_name, recipient_phone, street, apartment, city, state, country, zip, notes, love_note, deliver_on,
-             status, reseller_id, reseller_ref, retail_unit_kobo, wallet_paid, chosen_image, size_name)
-           select $2, $3, $4, $5, $6, $7, $9, $8, $1, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, 'confirmed', $1, $24, $25, true, $26::uuid, $27 from debit returning id),
+             status, reseller_id, reseller_ref, retail_unit_kobo, wallet_paid, chosen_image, size_name, anonymous, time_slot)
+           select $2, $3, $4, $5, $6, $7, $9, $8, $1, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, 'confirmed', $1, $24, $25, true, $26::uuid, $27, $28::boolean, $29 from debit returning id),
          ev as (insert into store_order_events (order_id, status, note) select id, 'awaiting_payment', 'Order placed by reseller' from ins
                 union all select id, 'confirmed', 'Paid from reseller wallet' from ins),
          tx as (insert into store_wallet_tx (user_id, kind, amount_kobo, status, order_id, note) select $1, 'order', -($8::bigint), 'approved', id, 'Order ' || $2::text from ins)
          select (select id from ins) as id, (select balance_kobo from debit) as balance`,
         [rs.userId, number, key, o.product.id, o.product.name, unit, delivery, total, o.qty, o.senderName || rs.businessName, prof?.email ?? '', rs.phone,
           o.recipientName, o.recipientPhone, o.street, o.apartment || null, o.city, o.state || null, o.country, o.zip || null, o.notes || null, o.loveNote || null,
-          o.deliverOn, o.reference, retail, o.chosenImage ?? null, o.size?.name ?? null]);
+          o.deliverOn, o.reference, retail, o.chosenImage ?? null, o.size?.name ?? null, !!o.anonymous, o.timeSlot || null]);
       if (!r?.id) {
         const now = await getReseller(rs.userId);
         if (now?.status !== 'approved') return { ok: false, status: 403, error: 'Your reseller account is not active.' };
         return { ok: false, status: 402, error: `Not enough wallet balance. This order costs ${total / 100} NGN and your balance is ${(now?.balanceKobo ?? 0) / 100} NGN. Top up your wallet and try again.` };
       }
       const [row] = await query(`${ORDER_SELECT} where o.id = $1`, [r.id]);
-      return { ok: true, order: toOrder(row), balanceKobo: Number(r.balance) };
+      const order = toOrder(row);
+      await alertNewOrder(order).catch(() => false);
+      return { ok: true, order, balanceKobo: Number(r.balance) };
     } catch (e: any) {
       if (e?.code === '23505' && o.reference) {
         const [dup] = await query(`${ORDER_SELECT} where o.reseller_id = $1 and o.reseller_ref = $2`, [rs.userId, o.reference]);

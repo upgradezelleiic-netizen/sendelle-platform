@@ -1,6 +1,7 @@
 import 'server-only';
 import { randomBytes } from 'node:crypto';
 import { query } from './server';
+import { couponDiscount, zoneFor, type Addon, type CouponRule, type Zone } from './giftprice';
 
 /** Where customers send money. Shown on every order form. */
 export const BANK = { bank: 'Access Bank', number: '1690222703', name: 'Ugabi Oghenakhogie Divine' };
@@ -78,6 +79,33 @@ const DDL = [
   `alter table store_reviews add column if not exists order_id uuid references store_orders on delete set null`,
   `create unique index if not exists store_reviews_order on store_reviews (order_id) where order_id is not null`,
   `create index if not exists store_reviews_product on store_reviews (product_id, created_at desc)`,
+  `alter table store_products add column if not exists compare_kobo bigint`,
+  `create table if not exists store_addons (
+     id uuid primary key default gen_random_uuid(), name text not null, price_kobo bigint not null check (price_kobo >= 0), image uuid references store_images on delete set null,
+     active boolean not null default true, position int not null default 0, created_at timestamptz not null default now())`,
+  `create table if not exists store_coupons (
+     id uuid primary key default gen_random_uuid(), code text not null, kind text not null check (kind in ('percent','amount')), value bigint not null check (value > 0),
+     min_kobo bigint not null default 0, max_uses int, used int not null default 0, starts_at timestamptz, ends_at timestamptz,
+     active boolean not null default true, note text, created_at timestamptz not null default now())`,
+  `create unique index if not exists store_coupons_code on store_coupons (upper(code))`,
+  `create table if not exists store_zones (
+     id uuid primary key default gen_random_uuid(), name text not null, country text not null default 'NG', states text[] not null default '{}',
+     extra_kobo bigint not null default 0 check (extra_kobo >= 0), position int not null default 0, created_at timestamptz not null default now())`,
+  `alter table store_orders add column if not exists addons jsonb not null default '[]'`,
+  `alter table store_orders add column if not exists addons_kobo bigint not null default 0`,
+  `alter table store_orders add column if not exists coupon_code text`,
+  `alter table store_orders add column if not exists discount_kobo bigint not null default 0`,
+  `alter table store_orders add column if not exists zone_name text`,
+  `alter table store_orders add column if not exists zone_kobo bigint not null default 0`,
+  `alter table store_orders add column if not exists anonymous boolean not null default false`,
+  `alter table store_orders add column if not exists time_slot text`,
+  `alter table store_orders add column if not exists delivery_photo uuid references store_images on delete set null`,
+  `do $$ begin
+     if not exists (select 1 from pg_constraint where conname = 'store_images_kind_v2') then
+       alter table store_images drop constraint if exists store_images_kind_check;
+       alter table store_images add constraint store_images_kind_v2 check (kind in ('product','proof','delivery'));
+     end if;
+   end $$`,
   `create table if not exists store_settings (key text primary key, value jsonb, updated_at timestamptz not null default now())`,
   `create table if not exists store_ticker (
      id uuid primary key default gen_random_uuid(), text text not null, url text, position int not null default 0, active boolean not null default true, created_at timestamptz not null default now())`,
@@ -106,6 +134,7 @@ export function ensureStore(): Promise<void> {
 export interface StoreProduct {
   id: string; name: string; category: string; description: string; priceKobo: number; deliveryKobo: number;
   sameDay: boolean; deliveryText: string; active: boolean; featured: number; images: string[]; createdAt: string; pickDesign: boolean;
+  /** the old price shown crossed out when the gift is on sale */ compareKobo: number | null;
   /** design names, same order as images ('' = not named) */ labels: string[];
   /** size options; extraKobo is added to the price */ sizes: Size[];
 }
@@ -117,6 +146,7 @@ export const isUuid = (s: string) => UUID.test(s);
 export const toProduct = (r: any): StoreProduct => ({
   id: r.id, name: r.name, category: r.category, description: r.description ?? '', priceKobo: Number(r.price_kobo), deliveryKobo: Number(r.delivery_kobo),
   sameDay: r.same_day, deliveryText: r.delivery_text, active: r.active, featured: r.featured, images: r.images ?? [], createdAt: r.created_at, pickDesign: !!r.pick_design,
+  compareKobo: r.compare_kobo != null && Number(r.compare_kobo) > Number(r.price_kobo) ? Number(r.compare_kobo) : null,
   labels: r.labels ?? [], sizes: Array.isArray(r.sizes) ? r.sizes.map((x: any) => ({ name: String(x.name), extraKobo: Number(x.extraKobo) || 0 })) : [],
 });
 export const PRODUCT_SELECT = `select p.*, coalesce((select array_agg(i.id::text order by i.position, i.created_at) from store_images i where i.product_id = p.id and i.kind = 'product'), '{}'::text[]) as images,
@@ -150,7 +180,7 @@ export async function getProduct(id: string): Promise<StoreProduct | null> {
 
 /* ---------- images (stored in Postgres, served by /api/img/[id]) ---------- */
 export const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
-export async function saveImage(file: File, kind: 'product' | 'proof', productId: string | null, position = 0): Promise<string> {
+export async function saveImage(file: File, kind: 'product' | 'proof' | 'delivery', productId: string | null, position = 0): Promise<string> {
   if (!/^image\/(jpeg|png|webp|gif|heic|heif)$/.test(file.type)) throw new Error('Please upload a picture (JPG, PNG or WebP).');
   if (file.size > MAX_IMAGE_BYTES) throw new Error('That picture is too large. Please use one under 4 MB.');
   const b64 = Buffer.from(await file.arrayBuffer()).toString('base64');
@@ -175,6 +205,8 @@ export interface StoreOrder {
   status: OrderStatus; adminNote: string | null; createdAt: string; events: { status: OrderStatus; note: string | null; at: string }[];
   chosenImage: string | null; chosenDesign: number | null; chosenLabel: string | null; sizeName: string | null;
   resellerId: string | null; resellerRef: string | null; resellerName: string | null; retailUnitKobo: number | null; walletPaid: boolean; refunded: boolean; reviewed: boolean;
+  addons: { name: string; priceKobo: number }[]; addonsKobo: number; couponCode: string | null; discountKobo: number;
+  zoneName: string | null; zoneKobo: number; anonymous: boolean; timeSlot: string | null; deliveryPhoto: string | null;
 }
 /** What the customer picked, e.g. "White · 4PCS" */
 export const choiceText = (o: StoreOrder) => [o.chosenImage ? (o.chosenLabel || `Design ${o.chosenDesign ?? '?'}`) : null, o.sizeName].filter(Boolean).join(' · ');
@@ -195,6 +227,9 @@ export const toOrder = (r: any): StoreOrder => ({
   createdAt: r.created_at, events: r.events ?? [],
   chosenImage: r.chosen_image ?? null, chosenDesign: r.chosen_design == null ? null : Number(r.chosen_design),
   chosenLabel: r.chosen_label || null, sizeName: r.size_name ?? null, reviewed: !!r.reviewed,
+  addons: Array.isArray(r.addons) ? r.addons.map((a: any) => ({ name: String(a.name), priceKobo: Number(a.priceKobo) || 0 })) : [],
+  addonsKobo: Number(r.addons_kobo ?? 0), couponCode: r.coupon_code ?? null, discountKobo: Number(r.discount_kobo ?? 0),
+  zoneName: r.zone_name ?? null, zoneKobo: Number(r.zone_kobo ?? 0), anonymous: !!r.anonymous, timeSlot: r.time_slot ?? null, deliveryPhoto: r.delivery_photo ?? null,
   resellerId: r.reseller_id ?? null, resellerRef: r.reseller_ref ?? null, resellerName: r.reseller_name ?? null,
   retailUnitKobo: r.retail_unit_kobo == null ? null : Number(r.retail_unit_kobo), walletPaid: !!r.wallet_paid, refunded: !!r.refunded,
 });
@@ -204,33 +239,99 @@ export interface NewOrder {
   senderName: string; senderEmail: string; senderPhone: string; recipientName: string; recipientPhone: string;
   street: string; apartment: string; city: string; state: string; country: string; zip: string; notes: string; loveNote: string; deliverOn: string | null;
   proof: File; chosenImage: string | null; size: Size | null;
+  /** codes as typed by the customer: add-on ids, coupon, ISO country code */
+  addonIds: string[]; coupon: string; countryCode: string; anonymous: boolean; timeSlot: string;
 }
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const orderNumber = () => 'DG' + Array.from(randomBytes(6), (b) => ALPHA[b % ALPHA.length]).join('');
 
 /** Prices always come from the database copy of the product, never from the browser. */
-export async function createOrder(o: NewOrder): Promise<{ number: string; key: string }> {
+export class OrderError extends Error {}
+
+/** Prices always come from the database copy of the product, add-ons, zones and coupons, never from the browser. */
+export async function createOrder(o: NewOrder): Promise<{ number: string; key: string; order: StoreOrder }> {
   await ensureStore();
+  const unit = o.product.priceKobo + (o.size?.extraKobo ?? 0);
+  const ids = [...new Set(o.addonIds.filter(isUuid))].slice(0, 20);
+  const addons = ids.length ? (await listAddons()).filter((a) => ids.includes(a.id)) : [];
+  const addonsKobo = addons.reduce((t, a) => t + a.priceKobo, 0);
+  const zone = zoneFor(await listZones(), o.countryCode, o.state);
+  const delivery = o.product.deliveryKobo + (zone?.extraKobo ?? 0);
+  const subtotal = unit * o.qty + addonsKobo;
+
+  // a coupon is checked, then its use is counted in one step so the last use cannot be taken twice
+  let discount = 0, couponCode: string | null = null;
+  const c = o.coupon.trim() ? await findCoupon(o.coupon) : null;
+  if (o.coupon.trim()) {
+    if (!c) throw new OrderError('That coupon code is not valid or has expired.');
+    if (subtotal < c.minKobo) throw new OrderError(`That coupon needs an order of at least ₦${(c.minKobo / 100).toLocaleString('en-US')}.`);
+  }
   const proof = await saveImage(o.proof, 'proof', null);
-  const unit = o.product.priceKobo + (o.size?.extraKobo ?? 0), delivery = o.product.deliveryKobo, total = unit * o.qty + delivery;
+  if (c) {
+    const [used] = await query(`update store_coupons set used = used + 1 where id = $1 and active and (max_uses is null or used < max_uses) returning id`, [c.id]);
+    if (!used) throw new OrderError('That coupon has been fully used.');
+    discount = couponDiscount(c, subtotal); couponCode = c.code;
+  }
+  const total = subtotal - discount + delivery;
   const key = randomBytes(12).toString('hex');
   for (let attempt = 0; attempt < 5; attempt++) {
     const number = orderNumber();
     try {
       const [r] = await query(
         `insert into store_orders (number, access_key, product_id, product_name, unit_kobo, delivery_kobo, qty, total_kobo, customer_id,
-           sender_name, sender_email, sender_phone, recipient_name, recipient_phone, street, apartment, city, state, country, zip, notes, love_note, deliver_on, proof_image, chosen_image, size_name)
-         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26) returning id`,
+           sender_name, sender_email, sender_phone, recipient_name, recipient_phone, street, apartment, city, state, country, zip, notes, love_note, deliver_on, proof_image, chosen_image, size_name,
+           addons, addons_kobo, coupon_code, discount_kobo, zone_name, zone_kobo, anonymous, time_slot)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27::jsonb,$28,$29,$30,$31,$32,$33,$34) returning id`,
         [number, key, o.product.id, o.product.name, unit, delivery, o.qty, total, o.customerId, o.senderName, o.senderEmail, o.senderPhone,
           o.recipientName, o.recipientPhone, o.street, o.apartment || null, o.city, o.state || null, o.country, o.zip || null, o.notes || null,
-          o.loveNote || null, o.deliverOn, proof, o.chosenImage, o.size?.name ?? null]);
+          o.loveNote || null, o.deliverOn, proof, o.chosenImage, o.size?.name ?? null,
+          JSON.stringify(addons.map((a) => ({ id: a.id, name: a.name, priceKobo: a.priceKobo }))), addonsKobo, couponCode, discount,
+          zone?.name ?? null, zone?.extraKobo ?? 0, o.anonymous, o.timeSlot || null]);
       await query(`insert into store_order_events (order_id, status, note) values ($1, 'awaiting_payment', 'Order placed with payment screenshot')`, [r.id]);
-      return { number, key };
+      const [row] = await query(`${ORDER_SELECT} where o.id = $1`, [r.id]);
+      return { number, key, order: toOrder(row) };
     } catch (e: any) { if (e?.code !== '23505') throw e; }
   }
+  if (couponCode) await query(`update store_coupons set used = greatest(used - 1, 0) where upper(code) = upper($1)`, [couponCode]);
   throw new Error('Could not create an order number. Please try again.');
 }
 
+/* ---------- add-ons, delivery zones, coupons ---------- */
+export async function listAddons(all = false): Promise<(Addon & { active: boolean })[]> {
+  if (!hasDb()) return [];
+  await ensureStore();
+  return (await query(`select * from store_addons where ($1::boolean or active) order by position, created_at`, [all])).map((r) => ({
+    id: r.id, name: r.name, priceKobo: Number(r.price_kobo), image: r.image, active: r.active }));
+}
+export async function listZones(): Promise<Zone[]> {
+  if (!hasDb()) return [];
+  await ensureStore();
+  return (await query(`select * from store_zones order by position, created_at`)).map((r) => ({
+    id: r.id, name: r.name, country: r.country, states: r.states ?? [], extraKobo: Number(r.extra_kobo) }));
+}
+export interface Coupon extends CouponRule { id: string; maxUses: number | null; used: number; startsAt: string | null; endsAt: string | null; active: boolean; note: string | null }
+const toCoupon = (r: any): Coupon => ({ id: r.id, code: r.code, kind: r.kind, value: Number(r.value), minKobo: Number(r.min_kobo), maxUses: r.max_uses, used: r.used,
+  startsAt: r.starts_at, endsAt: r.ends_at, active: r.active, note: r.note });
+/** A coupon that can be used right now, or null. */
+export async function findCoupon(code: string): Promise<Coupon | null> {
+  const c = code.trim().slice(0, 40);
+  if (!hasDb() || !c) return null;
+  await ensureStore();
+  const [r] = await query(`select * from store_coupons where upper(code) = upper($1) and active and (max_uses is null or used < max_uses)
+    and (starts_at is null or starts_at <= now()) and (ends_at is null or ends_at > now())`, [c]);
+  return r ? toCoupon(r) : null;
+}
+export async function listCoupons(): Promise<Coupon[]> {
+  await ensureStore();
+  return (await query(`select * from store_coupons order by created_at desc limit 200`)).map(toCoupon);
+}
+
+export async function getOrderById(id: string): Promise<StoreOrder | null> {
+  if (!hasDb() || !isUuid(id)) return null;
+  await ensureStore();
+  const [r] = await query(`${ORDER_SELECT} where o.id = $1`, [id]);
+  return r ? toOrder(r) : null;
+}
 export async function getOrderByNumber(number: string): Promise<StoreOrder | null> {
   if (!hasDb()) return null;
   await ensureStore();

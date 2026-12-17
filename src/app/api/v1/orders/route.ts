@@ -39,6 +39,7 @@ export async function POST(req: Request) {
     city: str(r.city, 120), state: str(r.state, 120), country: code ? COUNTRIES[code]?.name ?? '' : '', zip: str(r.zip, 30),
     notes: str(b.delivery_notes, 600), loveNote: str(b.love_note, 600),
     deliverOn: /^\d{4}-\d{2}-\d{2}$/.test(str(b.deliver_on, 10)) ? str(b.deliver_on, 10) : null, chosenImage: design.image, size: size.size,
+    anonymous: b.anonymous === true, timeSlot: ['morning', 'afternoon', 'evening'].includes(str(b.time_slot, 20)) ? str(b.time_slot, 20) : '',
   };
   const missing = [['recipient.name', input.recipientName], ['recipient.phone', input.recipientPhone], ['recipient.street', input.street], ['recipient.city', input.city], ['recipient.country', input.country]]
     .filter(([, v]) => !v).map(([k]) => k);

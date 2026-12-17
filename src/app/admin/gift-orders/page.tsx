@@ -1,7 +1,10 @@
 import Link from 'next/link';
 import { listOrders, orderCounts, SHORT_LABEL, STATUSES, type OrderStatus, type StoreOrder } from '@/lib/store';
 import { naira2 } from '@/lib/format';
-import { updateStoreOrder } from '../store-actions';
+import { updateStoreOrder, uploadDeliveryPhoto } from '../store-actions';
+import UploadForm from '@/components/UploadForm';
+import { mailReady } from '@/lib/mail';
+import { slotLabel } from '@/lib/giftprice';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,6 +31,9 @@ function Order({ o }: { o: StoreOrder }) {
             <div><b>{o.productName}</b><span className="note">× {o.qty} · {naira2(o.unitKobo)} each + {naira2(o.deliveryKobo)} delivery</span></div></div>
           {o.chosenImage && <a className="chosen" href={`/api/img/${o.chosenImage}`} target="_blank" rel="noopener noreferrer"><img src={`/api/img/${o.chosenImage}`} alt="Design the customer chose" /><span>🎨 Customer chose <b>{o.chosenLabel || `Design ${o.chosenDesign ?? '?'}`}</b>{o.sizeName ? <> · size <b>{o.sizeName}</b></> : null}. Send exactly this one.</span></a>}
           {!o.chosenImage && o.sizeName && <p className="chosen"><span>📏 Size: <b>{o.sizeName}</b></span></p>}
+          {o.addons.length > 0 && <p className="goextra">✨ Extras: {o.addons.map((a) => `${a.name} (${naira2(a.priceKobo)})`).join(', ')}</p>}
+          {o.couponCode && <p className="goextra">🏷️ Coupon <b>{o.couponCode}</b>: −{naira2(o.discountKobo)}</p>}
+          {(o.zoneName || o.zoneKobo > 0) && <p className="goextra">📍 Delivery {o.zoneName ?? ''}: {naira2(o.deliveryKobo)}{o.zoneKobo ? ` (includes +${naira2(o.zoneKobo)})` : ''}</p>}
           <div className="gototal">Customer should have paid <b>{naira2(o.totalKobo)}</b></div>
           {o.walletPaid ? <p className="note">✓ Paid from the reseller's wallet. No screenshot needed.{o.retailUnitKobo ? ` Retail ${naira2(o.retailUnitKobo)} each.` : ''}</p> : o.proofImage ? <a className="proof" href={`/api/img/${o.proofImage}`} target="_blank" rel="noopener noreferrer"><img src={`/api/img/${o.proofImage}`} alt="Payment screenshot" /><span>Payment screenshot · tap to open full size</span></a> : <p className="no">No screenshot uploaded</p>}
         </div>
@@ -36,6 +42,8 @@ function Order({ o }: { o: StoreOrder }) {
           <dt>Recipient</dt><dd>{o.recipientName}<br /><a href={`tel:${o.recipientPhone}`}>{o.recipientPhone}</a></dd>
           <dt>Address</dt><dd>{[o.street, o.apartment, o.city, o.state, o.zip, o.country].filter(Boolean).join(', ')}</dd>
           {o.deliverOn && <><dt>Deliver on</dt><dd>{o.deliverOn}</dd></>}
+          <dt>Time</dt><dd>{slotLabel(o.timeSlot)}</dd>
+          {o.anonymous && <><dt>Anonymous</dt><dd><b>🤫 Yes: do not tell the recipient who sent it</b></dd></>}
           {o.notes && <><dt>Notes</dt><dd>{o.notes}</dd></>}
           {o.loveNote && <><dt>Love note</dt><dd>“{o.loveNote}”</dd></>}
           {o.adminNote && <><dt>Your note</dt><dd>{o.adminNote}</dd></>}
@@ -45,6 +53,15 @@ function Order({ o }: { o: StoreOrder }) {
         {o.status === 'awaiting_payment' && <><Move o={o} to="confirmed" label="✓ Approve payment" cls="btn sm ok" /><Move o={o} to="rejected" label="Reject" cls="chip danger" note /></>}
         {next[o.status] && <Move o={o} to={next[o.status]![0]} label={next[o.status]![1]} />}
         {o.status === 'rejected' && <Move o={o} to="confirmed" label="Approve after all" cls="chip" />}
+        {(o.status === 'confirmed' || o.status === 'shipped' || o.status === 'delivered') && (
+          <details className="more" open={o.status === 'shipped' && !o.deliveryPhoto}><summary className="note">📷 {o.deliveryPhoto ? 'Delivery photo added · change it' : 'Add a delivery photo'}</summary>
+            {o.deliveryPhoto && <img className="dphoto" src={`/api/img/${o.deliveryPhoto}`} alt="Delivery photo" />}
+            <UploadForm action={uploadDeliveryPhoto} className="gform" submitLabel="Upload photo" busyLabel="Uploading...">
+              <input type="hidden" name="id" value={o.id} />
+              <input type="file" name="photo" accept="image/*" required data-resize="1400" />
+              {o.status !== 'delivered' && <label className="checks"><input type="checkbox" name="mark_delivered" defaultChecked={o.status === 'shipped'} /> Also mark as delivered</label>}
+            </UploadForm>
+          </details>)}
         <details className="more"><summary className="note">Change status or message the customer</summary>
           <form action={updateStoreOrder} className="inline"><input type="hidden" name="id" value={o.id} />
             <label className="fld">Status<select name="status" defaultValue={o.status}>{STATUSES.map((s) => <option key={s} value={s}>{SHORT_LABEL[s]}</option>)}</select></label>
@@ -62,6 +79,7 @@ export default async function GiftOrders({ searchParams }: { searchParams: Promi
   const [orders, counts] = await Promise.all([listOrders(s === 'all' ? '' : s, q), orderCounts()]);
   return <>
     <h1>Gift orders</h1>
+    {!mailReady() && <p className="panel note" style={{ margin: '10px 0' }}>📧 Email alerts are not switched on yet, so you will not get an email for new orders and customers will not get status emails. Ask Claude to help you set up Resend (free).</p>}
     <p className="sub">New orders arrive here with the customer's payment screenshot. Check the transfer in your Access Bank app, then approve it. The customer sees every change on their tracking page.</p>
     <nav className="tabs">{TABS.map(([k, l]) => <Link key={k} href={`/admin/gift-orders?s=${k}`} className={s === k ? 'on' : ''}>{l}{k !== 'all' && counts[k] ? ` (${counts[k]})` : ''}</Link>)}</nav>
     <form className="toolbar"><input type="hidden" name="s" value={s} /><input type="search" name="q" defaultValue={q} placeholder="Search order number, name, phone or email" /><button className="btn sm">Search</button></form>

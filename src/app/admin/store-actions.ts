@@ -3,8 +3,9 @@ import { revalidatePath } from 'next/cache';
 import { requireAdmin } from '@/lib/auth';
 import { query } from '@/lib/server';
 import { logAdmin } from '@/lib/audit';
-import { ensureStore, isUuid, parseSizes, saveImage, setOrderStatus, STATUSES, type OrderStatus } from '@/lib/store';
+import { getOrderById, ensureStore, isUuid, parseSizes, saveImage, setOrderStatus, STATUSES, type OrderStatus } from '@/lib/store';
 import type { ActionResult } from '@/app/store-actions';
+import { sendStatus } from '@/lib/mail';
 
 const s = (f: FormData, k: string, max = 200) => String(f.get(k) ?? '').trim().slice(0, max);
 const kobo = (f: FormData, k: string) => {
@@ -29,21 +30,24 @@ export async function saveStoreProduct(f: FormData): Promise<ActionResult> {
     const featured = Math.max(0, Math.min(999, Math.round(Number(s(f, 'featured')) || 0)));
     const pickDesign = f.get('pick_design') === 'on';
     const sizes = JSON.stringify(parseSizes(s(f, 'sizes', 2000)));
+    const compareRaw = s(f, 'compare').replace(/[,₦\s]/g, '');
+    const compare = compareRaw && Number(compareRaw) > 0 ? Math.round(Number(compareRaw) * 100) : null;
+    if (compare !== null && !Number.isFinite(compare)) return { error: 'Enter a valid old price, or leave it empty.' };
     const photos = f.getAll('photos').filter((p): p is File => p instanceof File && p.size > 0);
 
     let pid = id;
     if (id) {
       if (!isUuid(id)) return { error: 'Unknown gift.' };
-      await query(`update store_products set name=$2, category=$3, description=$4, price_kobo=$5, delivery_kobo=$6, same_day=$7, delivery_text=$8, active=$9, featured=$10, pick_design=$11, sizes=$12::jsonb, updated_at=now() where id=$1`,
-        [id, name, category, description, price, delivery, sameDay, deliveryText, active, featured, pickDesign, sizes]);
+      await query(`update store_products set name=$2, category=$3, description=$4, price_kobo=$5, delivery_kobo=$6, same_day=$7, delivery_text=$8, active=$9, featured=$10, pick_design=$11, sizes=$12::jsonb, compare_kobo=$13, updated_at=now() where id=$1`,
+        [id, name, category, description, price, delivery, sameDay, deliveryText, active, featured, pickDesign, sizes, compare]);
       for (const { id: img } of await query(`select id::text as id from store_images where product_id = $1 and kind = 'product'`, [id])) {
         const v = f.get(`label_${img}`);
         if (typeof v === 'string') await query(`update store_images set label = $2 where id = $1`, [img, v.trim().slice(0, 40) || null]);
       }
     } else {
       if (!photos.length) return { error: 'Add at least one photo.' };
-      const [r] = await query(`insert into store_products (name, category, description, price_kobo, delivery_kobo, same_day, delivery_text, active, featured, pick_design, sizes) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11::jsonb) returning id`,
-        [name, category, description, price, delivery, sameDay, deliveryText, active, featured, pickDesign, sizes]);
+      const [r] = await query(`insert into store_products (name, category, description, price_kobo, delivery_kobo, same_day, delivery_text, active, featured, pick_design, sizes, compare_kobo) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11::jsonb,$12) returning id`,
+        [name, category, description, price, delivery, sameDay, deliveryText, active, featured, pickDesign, sizes, compare]);
       pid = r.id;
     }
     const [{ n }] = await query(`select coalesce(max(position), -1) + 1 as n from store_images where product_id = $1`, [pid]);
@@ -90,6 +94,8 @@ export async function updateStoreOrder(f: FormData) {
     const { refundOrder } = await import('@/lib/resellers');
     if (await refundOrder(id)) await setOrderStatus(id, 'rejected', 'Amount refunded to your reseller wallet');
   }
+  const o = await getOrderById(id);
+  if (o) await sendStatus(o);
   await logAdmin(a.id, 'gift_order_status', { id, status, note });
   revalidatePath('/admin/gift-orders'); revalidatePath('/admin');
 }
@@ -222,4 +228,24 @@ export async function deleteAnnouncement(f: FormData) {
   await requireAdmin(); await ensureStore();
   const id = s(f, 'id'); if (isUuid(id) && f.get('confirm') === 'on') await query('delete from store_announcements where id = $1', [id]);
   refreshAll();
+}
+
+/** A photo of the gift being received. It shows on the customer's tracking page and in their "Delivered" email. */
+export async function uploadDeliveryPhoto(f: FormData): Promise<ActionResult> {
+  const a = await requireAdmin();
+  try {
+    await ensureStore();
+    const id = s(f, 'id');
+    const photo = f.get('photo');
+    if (!isUuid(id) || !(photo instanceof File) || photo.size === 0) return { error: 'Choose a photo first.' };
+    const img = await saveImage(photo, 'delivery', null);
+    await query('update store_orders set delivery_photo = $2, updated_at = now() where id = $1', [id, img]);
+    const markDelivered = f.get('mark_delivered') === 'on';
+    if (markDelivered) await setOrderStatus(id, 'delivered', null);
+    const o = await getOrderById(id);
+    if (o && (markDelivered || o.status === 'delivered')) await sendStatus(o);
+    await logAdmin(a.id, 'delivery_photo', { id });
+    revalidatePath('/admin/gift-orders');
+    return { ok: markDelivered ? 'Photo added and order marked as delivered.' : 'Photo added. The customer can see it on their tracking page.' };
+  } catch (e: any) { return { error: e?.message ? String(e.message) : 'Could not upload the photo.' }; }
 }
